@@ -4619,10 +4619,10 @@ if (!window.confirm(msg)) return;
   }
 })();
 </script>
-  <!-- Click Category Badge to Filter Expenses v1 -->
+  <!-- Click Category Badge to Filter Expenses v2 -->
 <script>
 (function () {
-  function initClickCategoryBadgeFilter() {
+  function initCategoryClickFilterV2() {
     try {
       const tbody = document.getElementById("expensesTableBody");
       const filterSel = document.getElementById("expenseFilterSelect");
@@ -4630,16 +4630,34 @@ if (!window.confirm(msg)) return;
 
       let activeCategoryId = null;
 
-      // إضافة شارة توضيحية صغيرة عند تفعيل الفلترة بالضغط على الفئة
-      const ensureResetChip = () => {
-        let chip = document.getElementById("sf2ActiveCatChip");
+      const getAppState = () => {
+        try {
+          if (window.__sf2App && typeof window.__sf2App.getState === "function") {
+            const s = window.__sf2App.getState();
+            if (s) return s;
+          }
+        } catch (_) {}
+        try {
+          if (typeof state !== "undefined" && state) return state;
+        } catch (_) {}
+        try {
+          const raw = localStorage.getItem("finance_dashboard_guest_v1");
+          if (raw) return JSON.parse(raw);
+        } catch (_) {}
+        return null;
+      };
+
+      const ensureChip = () => {
+        let chip = document.getElementById("sf2ActiveCatChipV2");
         if (!chip) {
           chip = document.createElement("button");
-          chip.id = "sf2ActiveCatChip";
+          chip.id = "sf2ActiveCatChipV2";
           chip.type = "button";
           chip.style.cssText =
             "display:none;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--accent,#2563eb);background:var(--accent-soft,#eff6ff);color:var(--accent,#2563eb);font-size:11px;font-weight:800;cursor:pointer;";
-          filterSel.parentElement && filterSel.parentElement.appendChild(chip);
+          if (filterSel.parentElement) {
+            filterSel.parentElement.appendChild(chip);
+          }
           chip.addEventListener("click", () => {
             activeCategoryId = null;
             updateChip();
@@ -4652,25 +4670,25 @@ if (!window.confirm(msg)) return;
       };
 
       const updateChip = () => {
-        const chip = ensureResetChip();
-        if (!activeCategoryId || typeof state === "undefined" || !state || !Array.isArray(state.categories)) {
+        const chip = ensureChip();
+        const st = getAppState();
+        if (!activeCategoryId || !st || !Array.isArray(st.categories)) {
           chip.style.display = "none";
           return;
         }
-        const cat = state.categories.find((c) => String(c.id) === String(activeCategoryId));
-        const catName = cat ? cat.name : activeCategoryId;
-        chip.textContent = `${catName} ✕`;
+        const cat = st.categories.find((c) => String(c.id) === String(activeCategoryId));
+        chip.textContent = `${cat ? cat.name : activeCategoryId} x`;
         chip.style.display = "inline-flex";
       };
 
-      const applyCategoryFilterToTable = () => {
-        if (!activeCategoryId) {
+      const renderFiltered = () => {
+        const st = getAppState();
+        if (!activeCategoryId || !st || !Array.isArray(st.expenses)) {
           updateChip();
           return;
         }
-        if (typeof state === "undefined" || !state || !Array.isArray(state.expenses)) return;
 
-        const filtered = state.expenses
+        const filtered = st.expenses
           .filter((e) => String(e.categoryId) === String(activeCategoryId))
           .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
 
@@ -4682,24 +4700,23 @@ if (!window.confirm(msg)) return;
 
         tbody.innerHTML = "";
         if (!filtered.length) {
-          const msg = typeof t === "function" ? t("noExpensesMsg") : "لا توجد مصروفات مسجلة.";
-          tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-xs text-muted">${msg}</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-xs text-muted">0</td></tr>`;
           updateChip();
           return;
         }
 
         filtered.forEach((exp) => {
-          const catObj = Array.isArray(state.categories)
-            ? state.categories.find((c) => String(c.id) === String(exp.categoryId))
+          const catObj = Array.isArray(st.categories)
+            ? st.categories.find((c) => String(c.id) === String(exp.categoryId))
             : null;
-          const catName = catObj ? catObj.name : "—";
+          const catName = catObj ? catObj.name : "-";
           const amtText = typeof formatMoney === "function" ? formatMoney(exp.amount) : exp.amount;
           const tr = document.createElement("tr");
           tr.className = "hover:bg-slate-500/5 transition";
           tr.innerHTML = `
             <td class="py-2.5 px-3 whitespace-nowrap font-semibold text-xs">${exp.date}</td>
-            <td class="py-2.5 px-3"><span data-cat-badge="${exp.categoryId}" style="cursor:pointer;" class="px-2 py-0.5 rounded-lg text-xs font-bold theme-subtle">${catName}</span></td>
-            <td class="py-2.5 px-3 text-xs text-muted">${exp.notes || "—"}</td>
+            <td class="py-2.5 px-3"><span data-cat-id="${exp.categoryId}" style="cursor:pointer;" class="px-2 py-0.5 rounded-lg text-xs font-bold theme-subtle">${catName}</span></td>
+            <td class="py-2.5 px-3 text-xs text-muted">${exp.notes || "-"}</td>
             <td class="py-2.5 px-3 text-end font-extrabold text-rose-500 whitespace-nowrap">${amtText}</td>
             <td class="py-2.5 px-3 text-center whitespace-nowrap space-x-2 rtl:space-x-reverse">
               <button data-edit-exp="${exp.id}" class="text-xs font-bold underline" style="color: var(--accent);">Edit</button>
@@ -4712,52 +4729,57 @@ if (!window.confirm(msg)) return;
         tbody.querySelectorAll("[data-del-exp]").forEach((btn) => {
           btn.onclick = () => {
             const id = btn.getAttribute("data-del-exp");
-            const idx = state.expenses.findIndex((x) => String(x.id) === String(id));
+            const idx = st.expenses.findIndex((x) => String(x.id) === String(id));
             if (idx === -1) return;
-            state.walletBalance += Number(state.expenses[idx].amount) || 0;
-            state.expenses.splice(idx, 1);
+            st.walletBalance = (Number(st.walletBalance) || 0) + (Number(st.expenses[idx].amount) || 0);
+            st.expenses.splice(idx, 1);
             if (typeof persistState === "function") persistState();
-            applyCategoryFilterToTable();
+            renderFiltered();
           };
         });
 
         updateChip();
       };
 
-      // جعل شارات الفئات في الجدول قابلة للضغط وربطها بالـ categoryId
-      const tagExistingBadges = () => {
-        if (typeof state === "undefined" || !state || !Array.isArray(state.expenses)) return;
-        const rows = Array.from(tbody.querySelectorAll("tr"));
-        rows.forEach((tr) => {
-          const delBtn = tr.querySelector("[data-del-exp]");
-          const badge = tr.querySelector("td:nth-child(2) span, td:nth-child(2) button");
-          if (!badge) return;
-          badge.style.cursor = "pointer";
-          if (delBtn) {
-            const expId = delBtn.getAttribute("data-del-exp");
-            const exp = state.expenses.find((x) => String(x.id) === String(expId));
-            if (exp && exp.categoryId) {
-              badge.setAttribute("data-cat-badge", exp.categoryId);
+      const markCells = () => {
+        const st = getAppState();
+        tbody.querySelectorAll("tr").forEach((tr) => {
+          const cell = tr.querySelector("td:nth-child(2)");
+          if (!cell) return;
+          cell.style.cursor = "pointer";
+          const target = cell.querySelector("span, button") || cell;
+          target.style.cursor = "pointer";
+
+          if (st && Array.isArray(st.expenses)) {
+            const delBtn = tr.querySelector("[data-del-exp]");
+            const expId = delBtn ? delBtn.getAttribute("data-del-exp") : null;
+            if (expId) {
+              const exp = st.expenses.find((x) => String(x.id) === String(expId));
+              if (exp && exp.categoryId) {
+                target.setAttribute("data-cat-id", exp.categoryId);
+              }
             }
           }
         });
       };
 
       tbody.addEventListener("click", (e) => {
-        const badge = e.target && e.target.closest ? e.target.closest("td:nth-child(2) span, td:nth-child(2) button, [data-cat-badge]") : null;
-        if (!badge) return;
+        const cell = e.target && e.target.closest ? e.target.closest("td:nth-child(2)") : null;
+        if (!cell) return;
 
-        let catId = badge.getAttribute("data-cat-badge");
-        if (!catId && typeof state !== "undefined" && state && Array.isArray(state.categories)) {
-          const labelTxt = (badge.textContent || "").trim();
-          const foundCat = state.categories.find((c) => String(c.name || "").trim() === labelTxt);
-          if (foundCat) catId = foundCat.id;
+        const st = getAppState();
+        const badge = cell.querySelector("[data-cat-id]") || cell.querySelector("span, button") || cell;
+        let catId = badge ? badge.getAttribute("data-cat-id") : null;
+
+        if (!catId && st && Array.isArray(st.categories)) {
+          const txtVal = (cell.textContent || "").trim();
+          const found = st.categories.find((c) => String(c.name || "").trim() === txtVal);
+          if (found) catId = found.id;
         }
-        if (!catId) return;
 
-        // إذا ضغطت على نفس الفئة المفعلة يلغي الفلترة، وإلا يفلتر عليها
+        if (!catId) return;
         activeCategoryId = String(activeCategoryId) === String(catId) ? null : catId;
-        applyCategoryFilterToTable();
+        renderFiltered();
       });
 
       filterSel.addEventListener("change", () => {
@@ -4766,26 +4788,26 @@ if (!window.confirm(msg)) return;
       });
 
       const obs = new MutationObserver(() => {
-        tagExistingBadges();
+        markCells();
         if (activeCategoryId) {
-          setTimeout(applyCategoryFilterToTable, 20);
+          setTimeout(renderFiltered, 30);
         } else {
           updateChip();
         }
       });
       obs.observe(tbody, { childList: true, subtree: true });
 
-      tagExistingBadges();
+      markCells();
       updateChip();
     } catch (err) {
-      if (window.console && console.warn) console.warn("Click category badge filter guard:", err);
+      if (window.console && console.warn) console.warn("Category click filter v2:", err);
     }
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initClickCategoryBadgeFilter);
+    document.addEventListener("DOMContentLoaded", initCategoryClickFilterV2);
   } else {
-    initClickCategoryBadgeFilter();
+    initCategoryClickFilterV2();
   }
 })();
 </script>
