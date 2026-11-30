@@ -4619,5 +4619,128 @@ if (!window.confirm(msg)) return;
   }
 })();
 </script>
+  <!-- Filter Expenses by Category in expenseFilterSelect v1 -->
+<script>
+(function () {
+  function initCategoryFilterOptions() {
+    try {
+      const sel = document.getElementById("expenseFilterSelect");
+      if (!sel) return;
+
+      const syncOptions = () => {
+        if (typeof state === "undefined" || !state || !Array.isArray(state.categories)) return;
+        const prev = sel.value;
+
+        // إزالة خيارات التصنيفات السابقة لإعادة بنائها محدثة
+        Array.from(sel.querySelectorAll('option[data-cat-filter="1"]')).forEach((o) => o.remove());
+
+        state.categories.forEach((cat) => {
+          if (!cat || !cat.id) return;
+          const opt = document.createElement("option");
+          opt.value = "cat:" + cat.id;
+          opt.textContent = cat.name;
+          opt.setAttribute("data-cat-filter", "1");
+          sel.appendChild(opt);
+        });
+
+        if (prev && Array.from(sel.options).some((o) => o.value === prev)) {
+          sel.value = prev;
+        }
+      };
+
+      const renderFilteredByCat = () => {
+        const val = sel.value || "";
+        if (!val.startsWith("cat:")) return false;
+        if (typeof state === "undefined" || !state || !Array.isArray(state.expenses)) return false;
+
+        const catId = val.slice(4);
+        const filtered = state.expenses
+          .filter((e) => String(e.categoryId) === String(catId))
+          .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+
+        const total = filtered.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+        const totalEl = document.getElementById("filteredExpenseTotal");
+        if (totalEl && typeof formatMoney === "function") {
+          totalEl.textContent = formatMoney(total);
+        }
+
+        const tbody = document.getElementById("expensesTableBody");
+        if (!tbody) return true;
+        tbody.innerHTML = "";
+
+        if (!filtered.length) {
+          const msg = typeof t === "function" ? t("noExpensesMsg") : "لا توجد مصروفات مسجلة.";
+          tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-xs text-muted">${msg}</td></tr>`;
+          return true;
+        }
+
+        filtered.forEach((exp) => {
+          const catObj = state.categories.find((c) => String(c.id) === String(exp.categoryId));
+          const catName = catObj ? catObj.name : "—";
+          const amtText = typeof formatMoney === "function" ? formatMoney(exp.amount) : exp.amount;
+          const tr = document.createElement("tr");
+          tr.className = "hover:bg-slate-500/5 transition";
+          tr.innerHTML = `
+            <td class="py-2.5 px-3 whitespace-nowrap font-semibold text-xs">${exp.date}</td>
+            <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-lg text-xs font-bold theme-subtle">${catName}</span></td>
+            <td class="py-2.5 px-3 text-xs text-muted">${exp.notes || "—"}</td>
+            <td class="py-2.5 px-3 text-end font-extrabold text-rose-500 whitespace-nowrap">${amtText}</td>
+            <td class="py-2.5 px-3 text-center whitespace-nowrap space-x-2 rtl:space-x-reverse">
+              <button data-edit-exp="${exp.id}" class="text-xs font-bold underline" style="color: var(--accent);">Edit</button>
+              <button data-del-exp="${exp.id}" class="text-xs font-bold text-rose-500 underline">Delete</button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        tbody.querySelectorAll("[data-del-exp]").forEach((btn) => {
+          btn.onclick = () => {
+            const id = btn.getAttribute("data-del-exp");
+            const idx = state.expenses.findIndex((x) => String(x.id) === String(id));
+            if (idx === -1) return;
+            state.walletBalance += Number(state.expenses[idx].amount) || 0;
+            state.expenses.splice(idx, 1);
+            if (typeof persistState === "function") persistState();
+            renderFilteredByCat();
+          };
+        });
+
+        return true;
+      };
+
+      // ربط التغيير وتحديث القائمة عند أي تعديل في الصفحة
+      sel.addEventListener("change", () => {
+        syncOptions();
+        renderFilteredByCat();
+      });
+
+      const observer = new MutationObserver(() => {
+        syncOptions();
+        if ((sel.value || "").startsWith("cat:")) {
+          renderFilteredByCat();
+        }
+      });
+
+      const tbody = document.getElementById("expensesTableBody");
+      if (tbody) observer.observe(tbody, { childList: true });
+
+      const catSelect = document.getElementById("expenseCategorySelect");
+      if (catSelect) observer.observe(catSelect, { childList: true });
+
+      syncOptions();
+      setTimeout(syncOptions, 300);
+      setTimeout(syncOptions, 1000);
+    } catch (err) {
+      if (window.console && console.warn) console.warn("Category filter v1 guard:", err);
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initCategoryFilterOptions);
+  } else {
+    initCategoryFilterOptions();
+  }
+})();
+</script>
 </body>
 </html>
