@@ -4619,43 +4619,59 @@ if (!window.confirm(msg)) return;
   }
 })();
 </script>
-  <!-- Filter Expenses by Category in expenseFilterSelect v1 -->
+  <!-- Click Category Badge to Filter Expenses v1 -->
 <script>
 (function () {
-  function initCategoryFilterOptions() {
+  function initClickCategoryBadgeFilter() {
     try {
-      const sel = document.getElementById("expenseFilterSelect");
-      if (!sel) return;
+      const tbody = document.getElementById("expensesTableBody");
+      const filterSel = document.getElementById("expenseFilterSelect");
+      if (!tbody || !filterSel) return;
 
-      const syncOptions = () => {
-        if (typeof state === "undefined" || !state || !Array.isArray(state.categories)) return;
-        const prev = sel.value;
+      let activeCategoryId = null;
 
-        // إزالة خيارات التصنيفات السابقة لإعادة بنائها محدثة
-        Array.from(sel.querySelectorAll('option[data-cat-filter="1"]')).forEach((o) => o.remove());
-
-        state.categories.forEach((cat) => {
-          if (!cat || !cat.id) return;
-          const opt = document.createElement("option");
-          opt.value = "cat:" + cat.id;
-          opt.textContent = cat.name;
-          opt.setAttribute("data-cat-filter", "1");
-          sel.appendChild(opt);
-        });
-
-        if (prev && Array.from(sel.options).some((o) => o.value === prev)) {
-          sel.value = prev;
+      // إضافة شارة توضيحية صغيرة عند تفعيل الفلترة بالضغط على الفئة
+      const ensureResetChip = () => {
+        let chip = document.getElementById("sf2ActiveCatChip");
+        if (!chip) {
+          chip = document.createElement("button");
+          chip.id = "sf2ActiveCatChip";
+          chip.type = "button";
+          chip.style.cssText =
+            "display:none;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--accent,#2563eb);background:var(--accent-soft,#eff6ff);color:var(--accent,#2563eb);font-size:11px;font-weight:800;cursor:pointer;";
+          filterSel.parentElement && filterSel.parentElement.appendChild(chip);
+          chip.addEventListener("click", () => {
+            activeCategoryId = null;
+            updateChip();
+            if (typeof renderCategoriesAndExpenses === "function") {
+              renderCategoriesAndExpenses();
+            }
+          });
         }
+        return chip;
       };
 
-      const renderFilteredByCat = () => {
-        const val = sel.value || "";
-        if (!val.startsWith("cat:")) return false;
-        if (typeof state === "undefined" || !state || !Array.isArray(state.expenses)) return false;
+      const updateChip = () => {
+        const chip = ensureResetChip();
+        if (!activeCategoryId || typeof state === "undefined" || !state || !Array.isArray(state.categories)) {
+          chip.style.display = "none";
+          return;
+        }
+        const cat = state.categories.find((c) => String(c.id) === String(activeCategoryId));
+        const catName = cat ? cat.name : activeCategoryId;
+        chip.textContent = `${catName} ✕`;
+        chip.style.display = "inline-flex";
+      };
 
-        const catId = val.slice(4);
+      const applyCategoryFilterToTable = () => {
+        if (!activeCategoryId) {
+          updateChip();
+          return;
+        }
+        if (typeof state === "undefined" || !state || !Array.isArray(state.expenses)) return;
+
         const filtered = state.expenses
-          .filter((e) => String(e.categoryId) === String(catId))
+          .filter((e) => String(e.categoryId) === String(activeCategoryId))
           .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
 
         const total = filtered.reduce((s, e) => s + (Number(e.amount) || 0), 0);
@@ -4664,25 +4680,25 @@ if (!window.confirm(msg)) return;
           totalEl.textContent = formatMoney(total);
         }
 
-        const tbody = document.getElementById("expensesTableBody");
-        if (!tbody) return true;
         tbody.innerHTML = "";
-
         if (!filtered.length) {
           const msg = typeof t === "function" ? t("noExpensesMsg") : "لا توجد مصروفات مسجلة.";
           tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-xs text-muted">${msg}</td></tr>`;
-          return true;
+          updateChip();
+          return;
         }
 
         filtered.forEach((exp) => {
-          const catObj = state.categories.find((c) => String(c.id) === String(exp.categoryId));
+          const catObj = Array.isArray(state.categories)
+            ? state.categories.find((c) => String(c.id) === String(exp.categoryId))
+            : null;
           const catName = catObj ? catObj.name : "—";
           const amtText = typeof formatMoney === "function" ? formatMoney(exp.amount) : exp.amount;
           const tr = document.createElement("tr");
           tr.className = "hover:bg-slate-500/5 transition";
           tr.innerHTML = `
             <td class="py-2.5 px-3 whitespace-nowrap font-semibold text-xs">${exp.date}</td>
-            <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-lg text-xs font-bold theme-subtle">${catName}</span></td>
+            <td class="py-2.5 px-3"><span data-cat-badge="${exp.categoryId}" style="cursor:pointer;" class="px-2 py-0.5 rounded-lg text-xs font-bold theme-subtle">${catName}</span></td>
             <td class="py-2.5 px-3 text-xs text-muted">${exp.notes || "—"}</td>
             <td class="py-2.5 px-3 text-end font-extrabold text-rose-500 whitespace-nowrap">${amtText}</td>
             <td class="py-2.5 px-3 text-center whitespace-nowrap space-x-2 rtl:space-x-reverse">
@@ -4701,44 +4717,75 @@ if (!window.confirm(msg)) return;
             state.walletBalance += Number(state.expenses[idx].amount) || 0;
             state.expenses.splice(idx, 1);
             if (typeof persistState === "function") persistState();
-            renderFilteredByCat();
+            applyCategoryFilterToTable();
           };
         });
 
-        return true;
+        updateChip();
       };
 
-      // ربط التغيير وتحديث القائمة عند أي تعديل في الصفحة
-      sel.addEventListener("change", () => {
-        syncOptions();
-        renderFilteredByCat();
+      // جعل شارات الفئات في الجدول قابلة للضغط وربطها بالـ categoryId
+      const tagExistingBadges = () => {
+        if (typeof state === "undefined" || !state || !Array.isArray(state.expenses)) return;
+        const rows = Array.from(tbody.querySelectorAll("tr"));
+        rows.forEach((tr) => {
+          const delBtn = tr.querySelector("[data-del-exp]");
+          const badge = tr.querySelector("td:nth-child(2) span, td:nth-child(2) button");
+          if (!badge) return;
+          badge.style.cursor = "pointer";
+          if (delBtn) {
+            const expId = delBtn.getAttribute("data-del-exp");
+            const exp = state.expenses.find((x) => String(x.id) === String(expId));
+            if (exp && exp.categoryId) {
+              badge.setAttribute("data-cat-badge", exp.categoryId);
+            }
+          }
+        });
+      };
+
+      tbody.addEventListener("click", (e) => {
+        const badge = e.target && e.target.closest ? e.target.closest("td:nth-child(2) span, td:nth-child(2) button, [data-cat-badge]") : null;
+        if (!badge) return;
+
+        let catId = badge.getAttribute("data-cat-badge");
+        if (!catId && typeof state !== "undefined" && state && Array.isArray(state.categories)) {
+          const labelTxt = (badge.textContent || "").trim();
+          const foundCat = state.categories.find((c) => String(c.name || "").trim() === labelTxt);
+          if (foundCat) catId = foundCat.id;
+        }
+        if (!catId) return;
+
+        // إذا ضغطت على نفس الفئة المفعلة يلغي الفلترة، وإلا يفلتر عليها
+        activeCategoryId = String(activeCategoryId) === String(catId) ? null : catId;
+        applyCategoryFilterToTable();
       });
 
-      const observer = new MutationObserver(() => {
-        syncOptions();
-        if ((sel.value || "").startsWith("cat:")) {
-          renderFilteredByCat();
+      filterSel.addEventListener("change", () => {
+        activeCategoryId = null;
+        updateChip();
+      });
+
+      const obs = new MutationObserver(() => {
+        tagExistingBadges();
+        if (activeCategoryId) {
+          setTimeout(applyCategoryFilterToTable, 20);
+        } else {
+          updateChip();
         }
       });
+      obs.observe(tbody, { childList: true, subtree: true });
 
-      const tbody = document.getElementById("expensesTableBody");
-      if (tbody) observer.observe(tbody, { childList: true });
-
-      const catSelect = document.getElementById("expenseCategorySelect");
-      if (catSelect) observer.observe(catSelect, { childList: true });
-
-      syncOptions();
-      setTimeout(syncOptions, 300);
-      setTimeout(syncOptions, 1000);
+      tagExistingBadges();
+      updateChip();
     } catch (err) {
-      if (window.console && console.warn) console.warn("Category filter v1 guard:", err);
+      if (window.console && console.warn) console.warn("Click category badge filter guard:", err);
     }
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initCategoryFilterOptions);
+    document.addEventListener("DOMContentLoaded", initClickCategoryBadgeFilter);
   } else {
-    initCategoryFilterOptions();
+    initClickCategoryBadgeFilter();
   }
 })();
 </script>
