@@ -4619,16 +4619,20 @@ if (!window.confirm(msg)) return;
   }
 })();
 </script>
-  <!-- Click Category Badge to Filter Expenses v2 -->
+  <!-- Click Category Badge to Filter Expenses v3 -->
 <script>
 (function () {
-  function initCategoryClickFilterV2() {
+  function initCategoryClickFilterV3() {
     try {
       const tbody = document.getElementById("expensesTableBody");
       const filterSel = document.getElementById("expenseFilterSelect");
+      const totalEl = document.getElementById("filteredExpenseTotal");
       if (!tbody || !filterSel) return;
 
       let activeCategoryId = null;
+      let savedSnapshotHtml = "";
+      let savedSnapshotTotal = "";
+      let isInternalRender = false;
 
       const getAppState = () => {
         try {
@@ -4638,9 +4642,6 @@ if (!window.confirm(msg)) return;
           }
         } catch (_) {}
         try {
-          if (typeof state !== "undefined" && state) return state;
-        } catch (_) {}
-        try {
           const raw = localStorage.getItem("finance_dashboard_guest_v1");
           if (raw) return JSON.parse(raw);
         } catch (_) {}
@@ -4648,10 +4649,10 @@ if (!window.confirm(msg)) return;
       };
 
       const ensureChip = () => {
-        let chip = document.getElementById("sf2ActiveCatChipV2");
+        let chip = document.getElementById("sf2ActiveCatChipV3");
         if (!chip) {
           chip = document.createElement("button");
-          chip.id = "sf2ActiveCatChipV2";
+          chip.id = "sf2ActiveCatChipV3";
           chip.type = "button";
           chip.style.cssText =
             "display:none;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--accent,#2563eb);background:var(--accent-soft,#eff6ff);color:var(--accent,#2563eb);font-size:11px;font-weight:800;cursor:pointer;";
@@ -4659,11 +4660,7 @@ if (!window.confirm(msg)) return;
             filterSel.parentElement.appendChild(chip);
           }
           chip.addEventListener("click", () => {
-            activeCategoryId = null;
-            updateChip();
-            if (typeof renderCategoriesAndExpenses === "function") {
-              renderCategoriesAndExpenses();
-            }
+            clearCategoryFilter();
           });
         }
         return chip;
@@ -4677,8 +4674,34 @@ if (!window.confirm(msg)) return;
           return;
         }
         const cat = st.categories.find((c) => String(c.id) === String(activeCategoryId));
-        chip.textContent = `${cat ? cat.name : activeCategoryId} x`;
+        chip.textContent = `${cat ? cat.name : activeCategoryId} ✕`;
         chip.style.display = "inline-flex";
+      };
+
+      const clearCategoryFilter = () => {
+        activeCategoryId = null;
+        updateChip();
+        isInternalRender = true;
+        if (savedSnapshotHtml) {
+          tbody.innerHTML = savedSnapshotHtml;
+        }
+        if (totalEl && savedSnapshotTotal) {
+          totalEl.textContent = savedSnapshotTotal;
+        }
+        markCells();
+        setTimeout(() => {
+          isInternalRender = false;
+        }, 30);
+        // تحفيز إعادة التحديث الأصلية إن أمكن
+        filterSel.dispatchEvent(new Event("change", { bubbles: true }));
+      };
+
+      const formatCurrency = (sarVal) => {
+        const st = getAppState();
+        const rate = st && Number(st.exchangeRate) > 0 ? Number(st.exchangeRate) : 3.75;
+        const curr = st && st.currency === "USD" ? "USD" : "SAR";
+        const val = curr === "USD" ? sarVal / rate : sarVal;
+        return `${val.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${curr}`;
       };
 
       const renderFiltered = () => {
@@ -4688,20 +4711,33 @@ if (!window.confirm(msg)) return;
           return;
         }
 
+        // فلترة حسب النطاق المختار في القائمة (شهر / أسبوع / الكل) + الفئة المختارة
+        const mode = filterSel.value || "month";
         const filtered = st.expenses
-          .filter((e) => String(e.categoryId) === String(activeCategoryId))
+          .filter((e) => {
+            if (String(e.categoryId) !== String(activeCategoryId)) return false;
+            if (mode === "month" && st.monthStart && st.monthEnd) {
+              return e.date >= st.monthStart && e.date <= st.monthEnd;
+            }
+            if (mode === "week" && st.weekStart && st.weekEnd) {
+              return e.date >= st.weekStart && e.date <= st.weekEnd;
+            }
+            return true;
+          })
           .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
 
         const total = filtered.reduce((s, e) => s + (Number(e.amount) || 0), 0);
-        const totalEl = document.getElementById("filteredExpenseTotal");
-        if (totalEl && typeof formatMoney === "function") {
-          totalEl.textContent = formatMoney(total);
+
+        isInternalRender = true;
+        if (totalEl) {
+          totalEl.textContent = formatCurrency(total);
         }
 
         tbody.innerHTML = "";
         if (!filtered.length) {
           tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-xs text-muted">0</td></tr>`;
           updateChip();
+          setTimeout(() => { isInternalRender = false; }, 30);
           return;
         }
 
@@ -4710,7 +4746,7 @@ if (!window.confirm(msg)) return;
             ? st.categories.find((c) => String(c.id) === String(exp.categoryId))
             : null;
           const catName = catObj ? catObj.name : "-";
-          const amtText = typeof formatMoney === "function" ? formatMoney(exp.amount) : exp.amount;
+          const amtText = formatCurrency(Number(exp.amount) || 0);
           const tr = document.createElement("tr");
           tr.className = "hover:bg-slate-500/5 transition";
           tr.innerHTML = `
@@ -4726,23 +4762,18 @@ if (!window.confirm(msg)) return;
           tbody.appendChild(tr);
         });
 
-        tbody.querySelectorAll("[data-del-exp]").forEach((btn) => {
-          btn.onclick = () => {
-            const id = btn.getAttribute("data-del-exp");
-            const idx = st.expenses.findIndex((x) => String(x.id) === String(id));
-            if (idx === -1) return;
-            st.walletBalance = (Number(st.walletBalance) || 0) + (Number(st.expenses[idx].amount) || 0);
-            st.expenses.splice(idx, 1);
-            if (typeof persistState === "function") persistState();
-            renderFiltered();
-          };
-        });
-
         updateChip();
+        setTimeout(() => {
+          isInternalRender = false;
+        }, 30);
       };
 
       const markCells = () => {
         const st = getAppState();
+        if (!activeCategoryId) {
+          savedSnapshotHtml = tbody.innerHTML;
+          if (totalEl) savedSnapshotTotal = totalEl.textContent;
+        }
         tbody.querySelectorAll("tr").forEach((tr) => {
           const cell = tr.querySelector("td:nth-child(2)");
           if (!cell) return;
@@ -4778,16 +4809,32 @@ if (!window.confirm(msg)) return;
         }
 
         if (!catId) return;
-        activeCategoryId = String(activeCategoryId) === String(catId) ? null : catId;
-        renderFiltered();
+
+        if (String(activeCategoryId) === String(catId)) {
+          clearCategoryFilter();
+        } else {
+          if (!activeCategoryId) {
+            savedSnapshotHtml = tbody.innerHTML;
+            if (totalEl) savedSnapshotTotal = totalEl.textContent;
+          }
+          activeCategoryId = catId;
+          renderFiltered();
+        }
       });
 
       filterSel.addEventListener("change", () => {
+        if (isInternalRender) return;
         activeCategoryId = null;
         updateChip();
+        setTimeout(() => {
+          savedSnapshotHtml = tbody.innerHTML;
+          if (totalEl) savedSnapshotTotal = totalEl.textContent;
+          markCells();
+        }, 40);
       });
 
       const obs = new MutationObserver(() => {
+        if (isInternalRender) return;
         markCells();
         if (activeCategoryId) {
           setTimeout(renderFiltered, 30);
@@ -4800,14 +4847,14 @@ if (!window.confirm(msg)) return;
       markCells();
       updateChip();
     } catch (err) {
-      if (window.console && console.warn) console.warn("Category click filter v2:", err);
+      if (window.console && console.warn) console.warn("Category click filter v3:", err);
     }
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initCategoryClickFilterV2);
+    document.addEventListener("DOMContentLoaded", initCategoryClickFilterV3);
   } else {
-    initCategoryClickFilterV2();
+    initCategoryClickFilterV3();
   }
 })();
 </script>
