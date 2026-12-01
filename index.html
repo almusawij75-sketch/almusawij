@@ -4957,20 +4957,21 @@ if (!window.confirm(msg)) return;
   }
 })();
 </script>
-  <!-- Custom Range Comparison Box v10 (Steady Layout + Category Filter + Presets) -->
+  <!-- Custom Range Comparison Box v11 (Anchored to comparisons widget + Steady) -->
 <script>
 (function () {
-  function initCustomRangeFromListV10() {
+  function initCustomRangeFromListV11() {
     try {
       const BOX_ID = "sf2CustomRangeCompareBox";
       const ITEMS_WRAP_ID = "sf2CustomCompareToggleRowsV6";
-      const PERIODS_KEY = "sf2_custom_range_compare_v10";
+      const PERIODS_KEY = "sf2_custom_range_compare_v11";
       const VIS_KEY = "sf2_hidden_compare_boxes_v1";
 
-      // إزالة المفاتيح القديمة لتفادي التواريخ العالقة
       try {
         localStorage.removeItem("sf2_custom_range_compare_v2");
         localStorage.removeItem("sf2_custom_range_compare_v7");
+        localStorage.removeItem("sf2_custom_range_compare_v9");
+        localStorage.removeItem("sf2_custom_range_compare_v10");
       } catch (_) {}
 
       const getLang = () => {
@@ -5139,108 +5140,77 @@ if (!window.confirm(msg)) return;
         return Number(total.toFixed(2));
       };
 
-      const findCompareCards = () => {
-        const all = Array.from(document.querySelectorAll("div, section, article"));
-        const weekCard =
-          all.find((el) => {
-            if (el.id === BOX_ID) return false;
-            const t = el.textContent || "";
-            return (
-              (t.includes("مقارنة أسبوع بأسبوع") || t.toLowerCase().includes("week-over-week")) &&
-              (t.includes("الأسبوع المحدد") || t.toLowerCase().includes("selected week")) &&
-              t.length < 1100
-            );
-          }) || null;
-
-        const monthCard =
-          all.find((el) => {
-            if (el.id === BOX_ID) return false;
-            const t = el.textContent || "";
-            return (
-              (t.includes("مقارنة شهر بشهر") || t.toLowerCase().includes("month-over-month")) &&
-              (t.includes("الشهر المحدد") || t.toLowerCase().includes("selected month")) &&
-              t.length < 1100
-            );
-          }) || null;
-
-        // إزالة أي صندوق قديم آخر له عنوان مقارنة فترات مخصصة
-        all.forEach((el) => {
-          if (el.id && el.id !== BOX_ID && el.id.toLowerCase().includes("custom") && el.id.toLowerCase().includes("compare")) {
-            el.remove();
-          }
-        });
-
-        return { weekCard, monthCard };
-      };
-
-      const findAnchorForCustomBox = (monthCard) => {
-        if (monthCard && monthCard.parentElement) {
-          return { parent: monthCard.parentElement, afterNode: monthCard.nextSibling };
+      const getAnchor = () => {
+        const compSection = document.querySelector('[data-widget="comparisons"]');
+        if (compSection && compSection.parentElement) {
+          return { parent: compSection.parentElement, afterNode: compSection.nextSibling, compSection };
         }
-        const walletTab = document.getElementById("tab-wallet");
-        if (walletTab) return { parent: walletTab, afterNode: null };
+        const mainEl = document.querySelector("main");
+        if (mainEl) {
+          return { parent: mainEl, afterNode: null, compSection: null };
+        }
         return null;
       };
 
-      const buildBoxSkeleton = (box) => {
+      const buildSkeleton = (box) => {
         box.innerHTML = `
           <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
-            <span id="sf2CmpTitleV10" style="font-size:16px;font-weight:800;"></span>
-            <span id="sf2CmpPctV10" style="font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;"></span>
+            <span id="sf2CmpTitleV11" style="font-size:16px;font-weight:800;"></span>
+            <span id="sf2CmpPctV11" style="font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;"></span>
           </div>
 
           <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
-            <select id="sf2CmpCatSelectV10" style="flex:1;min-width:170px;padding:7px 10px;border-radius:12px;border:1px solid var(--border-color,#e2cbb9);background:var(--bg-subtle,#fbf2eb);color:inherit;font-size:12px;font-weight:800;cursor:pointer;"></select>
+            <select id="sf2CmpCatSelectV11" style="flex:1;min-width:170px;padding:7px 10px;border-radius:12px;border:1px solid var(--border-color,#e2cbb9);background:var(--bg-subtle,#fbf2eb);color:inherit;font-size:12px;font-weight:800;cursor:pointer;"></select>
             <div style="display:flex;gap:6px;">
-              <button id="sf2CmpPresetWeekV10" type="button" style="padding:6px 10px;border-radius:10px;border:1px solid var(--border-color,#e2cbb9);background:var(--bg-subtle,#fbf2eb);color:inherit;font-size:11px;font-weight:700;cursor:pointer;"></button>
-              <button id="sf2CmpPresetMonthV10" type="button" style="padding:6px 10px;border-radius:10px;border:1px solid var(--border-color,#e2cbb9);background:var(--bg-subtle,#fbf2eb);color:inherit;font-size:11px;font-weight:700;cursor:pointer;"></button>
+              <button id="sf2CmpPresetWeekV11" type="button" style="padding:6px 10px;border-radius:10px;border:1px solid var(--border-color,#e2cbb9);background:var(--bg-subtle,#fbf2eb);color:inherit;font-size:11px;font-weight:700;cursor:pointer;"></button>
+              <button id="sf2CmpPresetMonthV11" type="button" style="padding:6px 10px;border-radius:10px;border:1px solid var(--border-color,#e2cbb9);background:var(--bg-subtle,#fbf2eb);color:inherit;font-size:11px;font-weight:700;cursor:pointer;"></button>
             </div>
           </div>
 
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
             <div style="background:var(--bg-subtle,#fbf2eb);border:1px solid var(--border-color,#ead8cb);border-radius:16px;padding:12px;">
-              <div id="sf2CmpLblAV10" style="font-size:12px;font-weight:700;color:var(--text-secondary,#6b584e);margin-bottom:8px;"></div>
+              <div id="sf2CmpLblAV11" style="font-size:12px;font-weight:700;color:var(--text-secondary,#6b584e);margin-bottom:8px;"></div>
               <div style="display:grid;gap:6px;margin-bottom:10px;">
-                <input id="sf2CmpAFromV10" type="date" style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:10px;border:1px solid var(--border-color,#e2cbb9);background:var(--bg-card,#fffdfb);color:inherit;font-size:11.5px;font-weight:600;" />
-                <input id="sf2CmpAToV10" type="date" style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:10px;border:1px solid var(--border-color,#e2cbb9);background:var(--bg-card,#fffdfb);color:inherit;font-size:11.5px;font-weight:600;" />
+                <input id="sf2CmpAFromV11" type="date" style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:10px;border:1px solid var(--border-color,#e2cbb9);background:var(--bg-card,#fffdfb);color:inherit;font-size:11.5px;font-weight:600;" />
+                <input id="sf2CmpAToV11" type="date" style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:10px;border:1px solid var(--border-color,#e2cbb9);background:var(--bg-card,#fffdfb);color:inherit;font-size:11.5px;font-weight:600;" />
               </div>
-              <div id="sf2CmpValAV10" style="font-size:15px;font-weight:800;white-space:nowrap;"></div>
+              <div id="sf2CmpValAV11" style="font-size:15px;font-weight:800;white-space:nowrap;"></div>
             </div>
 
             <div style="background:var(--bg-subtle,#fbf2eb);border:1px solid var(--border-color,#ead8cb);border-radius:16px;padding:12px;">
-              <div id="sf2CmpLblBV10" style="font-size:12px;font-weight:700;color:var(--text-secondary,#6b584e);margin-bottom:8px;"></div>
+              <div id="sf2CmpLblBV11" style="font-size:12px;font-weight:700;color:var(--text-secondary,#6b584e);margin-bottom:8px;"></div>
               <div style="display:grid;gap:6px;margin-bottom:10px;">
-                <input id="sf2CmpBFromV10" type="date" style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:10px;border:1px solid var(--border-color,#e2cbb9);background:var(--bg-card,#fffdfb);color:inherit;font-size:11.5px;font-weight:600;" />
-                <input id="sf2CmpBToV10" type="date" style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:10px;border:1px solid var(--border-color,#e2cbb9);background:var(--bg-card,#fffdfb);color:inherit;font-size:11.5px;font-weight:600;" />
+                <input id="sf2CmpBFromV11" type="date" style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:10px;border:1px solid var(--border-color,#e2cbb9);background:var(--bg-card,#fffdfb);color:inherit;font-size:11.5px;font-weight:600;" />
+                <input id="sf2CmpBToV11" type="date" style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:10px;border:1px solid var(--border-color,#e2cbb9);background:var(--bg-card,#fffdfb);color:inherit;font-size:11.5px;font-weight:600;" />
               </div>
-              <div id="sf2CmpValBV10" style="font-size:15px;font-weight:800;white-space:nowrap;"></div>
+              <div id="sf2CmpValBV11" style="font-size:15px;font-weight:800;white-space:nowrap;"></div>
             </div>
           </div>
 
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--text-secondary,#6b584e);direction:ltr;text-align:left;">
-            <span id="sf2CmpFooterTextV10" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>
-            <button id="sf2CmpResetV10" type="button" style="border:none;background:transparent;color:var(--accent,#c2410c);font-size:12px;font-weight:700;cursor:pointer;padding:2px 4px;flex-shrink:0;"></button>
+            <span id="sf2CmpFooterTextV11" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>
+            <button id="sf2CmpResetV11" type="button" style="border:none;background:transparent;color:var(--accent,#c2410c);font-size:12px;font-weight:700;cursor:pointer;padding:2px 4px;flex-shrink:0;"></button>
           </div>
         `;
 
         const onFieldChange = () => {
           const cur = readSettings();
           writeSettings({
-            aFrom: (document.getElementById("sf2CmpAFromV10") || {}).value || cur.aFrom,
-            aTo: (document.getElementById("sf2CmpAToV10") || {}).value || cur.aTo,
-            bFrom: (document.getElementById("sf2CmpBFromV10") || {}).value || cur.bFrom,
-            bTo: (document.getElementById("sf2CmpBToV10") || {}).value || cur.bTo,
-            categoryId: (document.getElementById("sf2CmpCatSelectV10") || {}).value || cur.categoryId
+            aFrom: (document.getElementById("sf2CmpAFromV11") || {}).value || cur.aFrom,
+            aTo: (document.getElementById("sf2CmpAToV11") || {}).value || cur.aTo,
+            bFrom: (document.getElementById("sf2CmpBFromV11") || {}).value || cur.bFrom,
+            bTo: (document.getElementById("sf2CmpBToV11") || {}).value || cur.bTo,
+            categoryId: (document.getElementById("sf2CmpCatSelectV11") || {}).value || cur.categoryId
           });
           syncAll();
         };
 
-        ["sf2CmpAFromV10", "sf2CmpAToV10", "sf2CmpBFromV10", "sf2CmpBToV10", "sf2CmpCatSelectV10"].forEach((id) => {
+        ["sf2CmpAFromV11", "sf2CmpAToV11", "sf2CmpBFromV11", "sf2CmpBToV11", "sf2CmpCatSelectV11"].forEach((id) => {
           const el = document.getElementById(id);
           if (el) el.addEventListener("change", onFieldChange);
         });
 
-        const weekBtn = document.getElementById("sf2CmpPresetWeekV10");
+        const weekBtn = document.getElementById("sf2CmpPresetWeekV11");
         if (weekBtn) {
           weekBtn.addEventListener("click", (e) => {
             e.preventDefault();
@@ -5250,7 +5220,7 @@ if (!window.confirm(msg)) return;
           });
         }
 
-        const monthBtn = document.getElementById("sf2CmpPresetMonthV10");
+        const monthBtn = document.getElementById("sf2CmpPresetMonthV11");
         if (monthBtn) {
           monthBtn.addEventListener("click", (e) => {
             e.preventDefault();
@@ -5260,7 +5230,7 @@ if (!window.confirm(msg)) return;
           });
         }
 
-        const resetBtn = document.getElementById("sf2CmpResetV10");
+        const resetBtn = document.getElementById("sf2CmpResetV11");
         if (resetBtn) {
           resetBtn.addEventListener("click", (e) => {
             e.preventDefault();
@@ -5270,23 +5240,35 @@ if (!window.confirm(msg)) return;
         }
       };
 
-      const renderCustomBox = (monthCard, hiddenMap) => {
-        let box = document.getElementById(BOX_ID);
+      const renderCustomBox = (anchor, hiddenMap) => {
+        if (!anchor || !anchor.parent) return null;
+
+        // إزالة أي نسخة مكررة فقط
+        const allBoxes = Array.from(document.querySelectorAll("#" + BOX_ID));
+        let box = allBoxes[0] || null;
+        for (let i = 1; i < allBoxes.length; i++) {
+          allBoxes[i].remove();
+        }
+
         if (!box) {
-          const anchor = findAnchorForCustomBox(monthCard);
-          if (!anchor || !anchor.parent) return null;
           box = document.createElement("div");
           box.id = BOX_ID;
           box.style.cssText =
             "background:var(--bg-card,#fffdfb);color:var(--text-primary,#2c221e);border:1px solid var(--border-color,#ead8cb);border-radius:20px;padding:18px;margin-top:14px;box-shadow:0 4px 16px rgba(0,0,0,0.03);";
           anchor.parent.insertBefore(box, anchor.afterNode);
+        } else if (anchor.afterNode && box.nextSibling !== anchor.afterNode && box.parentElement === anchor.parent) {
+          anchor.parent.insertBefore(box, anchor.afterNode);
         }
 
-        box.style.display = hiddenMap.custom ? "none" : "";
-        if (hiddenMap.custom) return box;
+        const compHiddenByWidget = anchor.compSection && anchor.compSection.classList.contains("hidden");
+        if (compHiddenByWidget || hiddenMap.custom) {
+          box.style.display = "none";
+          return box;
+        }
+        box.style.display = "";
 
-        if (!document.getElementById("sf2CmpCatSelectV10")) {
-          buildBoxSkeleton(box);
+        if (!document.getElementById("sf2CmpCatSelectV11")) {
+          buildSkeleton(box);
         }
 
         const lang = getLang();
@@ -5320,10 +5302,10 @@ if (!window.confirm(msg)) return;
         const diffSign = diff < 0 ? "-" : "+";
         const arrow = isEn ? "→" : "←";
 
-        const titleEl = document.getElementById("sf2CmpTitleV10");
+        const titleEl = document.getElementById("sf2CmpTitleV11");
         if (titleEl) titleEl.textContent = isEn ? "Custom Date Comparison" : "مقارنة فترات مخصصة";
 
-        const pctEl = document.getElementById("sf2CmpPctV10");
+        const pctEl = document.getElementById("sf2CmpPctV11");
         if (pctEl) {
           pctEl.textContent = pctText;
           pctEl.style.background = diff > 0 ? "rgba(239,68,68,0.14)" : "#e6f6ec";
@@ -5331,8 +5313,8 @@ if (!window.confirm(msg)) return;
           pctEl.style.border = diff > 0 ? "1px solid rgba(239,68,68,0.3)" : "1px solid #bbf7d0";
         }
 
-        const catSel = document.getElementById("sf2CmpCatSelectV10");
-        if (catSel) {
+        const catSel = document.getElementById("sf2CmpCatSelectV11");
+        if (catSel && document.activeElement !== catSel) {
           const allLabel = isEn ? "All Categories (Full Comparison)" : "مقارنة كاملة (جميع الفئات)";
           const opts = [
             `<option value="all">${allLabel}</option>`,
@@ -5344,16 +5326,16 @@ if (!window.confirm(msg)) return;
           catSel.value = activeCatId;
         }
 
-        const wBtn = document.getElementById("sf2CmpPresetWeekV10");
+        const wBtn = document.getElementById("sf2CmpPresetWeekV11");
         if (wBtn) wBtn.textContent = isEn ? "Week vs Week" : "أسبوع بأسبوع";
 
-        const mBtn = document.getElementById("sf2CmpPresetMonthV10");
+        const mBtn = document.getElementById("sf2CmpPresetMonthV11");
         if (mBtn) mBtn.textContent = isEn ? "Month vs Month" : "شهر بشهر";
 
-        const lblA = document.getElementById("sf2CmpLblAV10");
+        const lblA = document.getElementById("sf2CmpLblAV11");
         if (lblA) lblA.textContent = isEn ? "Period A (Previous)" : "الفترة الأولى (السابقة)";
 
-        const lblB = document.getElementById("sf2CmpLblBV10");
+        const lblB = document.getElementById("sf2CmpLblBV11");
         if (lblB) lblB.textContent = isEn ? "Period B (Current)" : "الفترة الثانية (الحالية)";
 
         const setInputVal = (id, v) => {
@@ -5362,23 +5344,23 @@ if (!window.confirm(msg)) return;
             el.value = v;
           }
         };
-        setInputVal("sf2CmpAFromV10", settings.aFrom);
-        setInputVal("sf2CmpAToV10", settings.aTo);
-        setInputVal("sf2CmpBFromV10", settings.bFrom);
-        setInputVal("sf2CmpBToV10", settings.bTo);
+        setInputVal("sf2CmpAFromV11", settings.aFrom);
+        setInputVal("sf2CmpAToV11", settings.aTo);
+        setInputVal("sf2CmpBFromV11", settings.bFrom);
+        setInputVal("sf2CmpBToV11", settings.bTo);
 
-        const valAEl = document.getElementById("sf2CmpValAV10");
+        const valAEl = document.getElementById("sf2CmpValAV11");
         if (valAEl) valAEl.textContent = formatMoneyVal(valA);
 
-        const valBEl = document.getElementById("sf2CmpValBV10");
+        const valBEl = document.getElementById("sf2CmpValBV11");
         if (valBEl) valBEl.textContent = formatMoneyVal(valB);
 
-        const ftEl = document.getElementById("sf2CmpFooterTextV10");
+        const ftEl = document.getElementById("sf2CmpFooterTextV11");
         if (ftEl) {
           ftEl.textContent = `${curr} ${diffSign}${diffAbsStr} (${settings.aFrom} ${arrow} ${settings.aTo}) • (${settings.bFrom} ${arrow} ${settings.bTo})`;
         }
 
-        const rstBtn = document.getElementById("sf2CmpResetV10");
+        const rstBtn = document.getElementById("sf2CmpResetV11");
         if (rstBtn) rstBtn.textContent = isEn ? "Reset" : "إعادة";
 
         return box;
@@ -5438,7 +5420,7 @@ if (!window.confirm(msg)) return;
           { key: "custom", label: isEn ? "Custom Date Comparison" : "مقارنة فترات مخصصة" }
         ];
 
-        wrap.innerHTML = items
+        const nextHtml = items
           .map((it) => {
             const checked = !hiddenMap[it.key];
             return `
@@ -5454,50 +5436,49 @@ if (!window.confirm(msg)) return;
           })
           .join("");
 
-        wrap.querySelectorAll("button[data-sf2-toggle-box]").forEach((btn) => {
-          btn.addEventListener("click", (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            const key = btn.getAttribute("data-sf2-toggle-box");
-            const next = readHiddenMap();
-            next[key] = !next[key];
-            writeHiddenMap(next);
-            syncAll();
+        if (wrap.innerHTML !== nextHtml) {
+          wrap.innerHTML = nextHtml;
+          wrap.querySelectorAll("button[data-sf2-toggle-box]").forEach((btn) => {
+            btn.addEventListener("click", (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              const key = btn.getAttribute("data-sf2-toggle-box");
+              const next = readHiddenMap();
+              next[key] = !next[key];
+              writeHiddenMap(next);
+              syncAll();
+            });
           });
-        });
+        }
       };
 
       const syncAll = () => {
         const hiddenMap = readHiddenMap();
-        const { weekCard, monthCard } = findCompareCards();
+        const anchor = getAnchor();
 
-        if (weekCard) weekCard.style.display = hiddenMap.week ? "none" : "";
-        if (monthCard) monthCard.style.display = hiddenMap.month ? "none" : "";
+        if (anchor && anchor.compSection) {
+          const cards = anchor.compSection.children;
+          if (cards && cards.length >= 2) {
+            cards[0].style.display = hiddenMap.week ? "none" : "";
+            cards[1].style.display = hiddenMap.month ? "none" : "";
+          }
+        }
 
-        renderCustomBox(monthCard, hiddenMap);
+        renderCustomBox(anchor, hiddenMap);
         injectThreeBoxesIntoCustomizeModal();
       };
 
       syncAll();
-      setTimeout(syncAll, 1000);
-
-      const langBtn = document.getElementById("langToggleBtn");
-      if (langBtn) langBtn.addEventListener("click", () => setTimeout(syncAll, 120));
-
-      const visBtn = document.getElementById("openVisibilityBtn");
-      if (visBtn) visBtn.addEventListener("click", () => setTimeout(syncAll, 80));
-
-      const authBtn = document.getElementById("openAuthModalBtn");
-      if (authBtn) authBtn.addEventListener("click", () => setTimeout(syncAll, 500));
+      setInterval(syncAll, 1500);
     } catch (err) {
-      if (window.console && console.warn) console.warn("Custom range from list v10 guard:", err);
+      if (window.console && console.warn) console.warn("Custom range from list v11 guard:", err);
     }
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initCustomRangeFromListV10);
+    document.addEventListener("DOMContentLoaded", initCustomRangeFromListV11);
   } else {
-    initCustomRangeFromListV10();
+    initCustomRangeFromListV11();
   }
 })();
 </script>
