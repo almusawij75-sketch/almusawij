@@ -4957,16 +4957,16 @@ if (!window.confirm(msg)) return;
   }
 })();
 </script>
-  <!-- Custom Range Comparison Box v7 (All Categories vs Specific Category + Quick Week/Month Presets + Bilingual AR/EN) -->
+  <!-- Custom Range Comparison Box v8 (Stable - No Flicker/Loop + Category Filter + Presets) -->
 <script>
 (function () {
-  function initCustomRangeFromListV7() {
+  function initCustomRangeFromListV8() {
     try {
       const BOX_ID = "sf2CustomRangeCompareBox";
       const ITEMS_WRAP_ID = "sf2CustomCompareToggleRowsV6";
       const PERIODS_KEY = "sf2_custom_range_compare_v7";
       const VIS_KEY = "sf2_hidden_compare_boxes_v1";
-      let isRendering = false;
+      let isSyncing = false;
 
       const getLang = () => {
         try {
@@ -5190,7 +5190,6 @@ if (!window.confirm(msg)) return;
         const settings = readSettings();
         const categories = getCategoriesList();
 
-        // التأكد أن الفئة المختارة ما زالت موجودة
         const activeCatId =
           settings.categoryId === "all" || categories.some((c) => String(c.id) === String(settings.categoryId))
             ? settings.categoryId
@@ -5241,14 +5240,14 @@ if (!window.confirm(msg)) return;
           </div>
 
           <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
-            <select id="sf2CmpCatSelectV7" style="flex:1;min-width:170px;padding:7px 10px;border-radius:12px;border:1px solid var(--border-color,#e2cbb9);background:var(--bg-subtle,#fbf2eb);color:inherit;font-size:12px;font-weight:800;cursor:pointer;">
+            <select id="sf2CmpCatSelectV8" style="flex:1;min-width:170px;padding:7px 10px;border-radius:12px;border:1px solid var(--border-color,#e2cbb9);background:var(--bg-subtle,#fbf2eb);color:inherit;font-size:12px;font-weight:800;cursor:pointer;">
               ${catOptionsHtml}
             </select>
             <div style="display:flex;gap:6px;">
-              <button id="sf2CmpPresetWeekV7" type="button" style="padding:6px 10px;border-radius:10px;border:1px solid var(--border-color,#e2cbb9);background:var(--bg-subtle,#fbf2eb);color:inherit;font-size:11px;font-weight:700;cursor:pointer;">
+              <button id="sf2CmpPresetWeekV8" type="button" style="padding:6px 10px;border-radius:10px;border:1px solid var(--border-color,#e2cbb9);background:var(--bg-subtle,#fbf2eb);color:inherit;font-size:11px;font-weight:700;cursor:pointer;">
                 ${isEn ? "Week vs Week" : "أسبوع بأسبوع"}
               </button>
-              <button id="sf2CmpPresetMonthV7" type="button" style="padding:6px 10px;border-radius:10px;border:1px solid var(--border-color,#e2cbb9);background:var(--bg-subtle,#fbf2eb);color:inherit;font-size:11px;font-weight:700;cursor:pointer;">
+              <button id="sf2CmpPresetMonthV8" type="button" style="padding:6px 10px;border-radius:10px;border:1px solid var(--border-color,#e2cbb9);background:var(--bg-subtle,#fbf2eb);color:inherit;font-size:11px;font-weight:700;cursor:pointer;">
                 ${isEn ? "Month vs Month" : "شهر بشهر"}
               </button>
             </div>
@@ -5260,8 +5259,8 @@ if (!window.confirm(msg)) return;
                 isEn ? "Period A (Previous)" : "الفترة الأولى (السابقة)"
               }</div>
               <div style="display:grid;gap:6px;margin-bottom:10px;">
-                <input id="sf2CmpAFromV7" type="date" value="${settings.aFrom}" style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:10px;border:1px solid var(--border-color,#e2cbb9);background:var(--bg-card,#fffdfb);color:inherit;font-size:11.5px;font-weight:600;" />
-                <input id="sf2CmpAToV7" type="date" value="${settings.aTo}" style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:10px;border:1px solid var(--border-color,#e2cbb9);background:var(--bg-card,#fffdfb);color:inherit;font-size:11.5px;font-weight:600;" />
+                <input id="sf2CmpAFromV8" type="date" value="${settings.aFrom}" style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:10px;border:1px solid var(--border-color,#e2cbb9);background:var(--bg-card,#fffdfb);color:inherit;font-size:11.5px;font-weight:600;" />
+                <input id="sf2CmpAToV8" type="date" value="${settings.aTo}" style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:10px;border:1px solid var(--border-color,#e2cbb9);background:var(--bg-card,#fffdfb);color:inherit;font-size:11.5px;font-weight:600;" />
               </div>
               <div style="font-size:15px;font-weight:800;white-space:nowrap;">${formatMoneyVal(valA)}</div>
             </div>
@@ -5271,8 +5270,8 @@ if (!window.confirm(msg)) return;
                 isEn ? "Period B (Current)" : "الفترة الثانية (الحالية)"
               }</div>
               <div style="display:grid;gap:6px;margin-bottom:10px;">
-                <input id="sf2CmpBFromV7" type="date" value="${settings.bFrom}" style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:10px;border:1px solid var(--border-color,#e2cbb9);background:var(--bg-card,#fffdfb);color:inherit;font-size:11.5px;font-weight:600;" />
-                <input id="sf2CmpBToV7" type="date" value="${settings.bTo}" style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:10px;border:1px solid var(--border-color,#e2cbb9);background:var(--bg-card,#fffdfb);color:inherit;font-size:11.5px;font-weight:600;" />
+                <input id="sf2CmpBFromV8" type="date" value="${settings.bFrom}" style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:10px;border:1px solid var(--border-color,#e2cbb9);background:var(--bg-card,#fffdfb);color:inherit;font-size:11.5px;font-weight:600;" />
+                <input id="sf2CmpBToV8" type="date" value="${settings.bTo}" style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:10px;border:1px solid var(--border-color,#e2cbb9);background:var(--bg-card,#fffdfb);color:inherit;font-size:11.5px;font-weight:600;" />
               </div>
               <div style="font-size:15px;font-weight:800;white-space:nowrap;">${formatMoneyVal(valB)}</div>
             </div>
@@ -5280,7 +5279,7 @@ if (!window.confirm(msg)) return;
 
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--text-secondary,#6b584e);direction:ltr;text-align:left;">
             <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${curr} ${diffSign}${diffAbsStr} (${settings.aFrom} ${arrow} ${settings.aTo}) • (${settings.bFrom} ${arrow} ${settings.bTo})</span>
-            <button id="sf2CmpResetV7" type="button" style="border:none;background:transparent;color:var(--accent,#c2410c);font-size:12px;font-weight:700;cursor:pointer;padding:2px 4px;flex-shrink:0;">${
+            <button id="sf2CmpResetV8" type="button" style="border:none;background:transparent;color:var(--accent,#c2410c);font-size:12px;font-weight:700;cursor:pointer;padding:2px 4px;flex-shrink:0;">${
               isEn ? "Reset" : "إعادة"
             }</button>
           </div>
@@ -5288,21 +5287,21 @@ if (!window.confirm(msg)) return;
 
         const bindChange = () => {
           writeSettings({
-            aFrom: (document.getElementById("sf2CmpAFromV7") || {}).value || settings.aFrom,
-            aTo: (document.getElementById("sf2CmpAToV7") || {}).value || settings.aTo,
-            bFrom: (document.getElementById("sf2CmpBFromV7") || {}).value || settings.bFrom,
-            bTo: (document.getElementById("sf2CmpBToV7") || {}).value || settings.bTo,
-            categoryId: (document.getElementById("sf2CmpCatSelectV7") || {}).value || activeCatId
+            aFrom: (document.getElementById("sf2CmpAFromV8") || {}).value || settings.aFrom,
+            aTo: (document.getElementById("sf2CmpAToV8") || {}).value || settings.aTo,
+            bFrom: (document.getElementById("sf2CmpBFromV8") || {}).value || settings.bFrom,
+            bTo: (document.getElementById("sf2CmpBToV8") || {}).value || settings.bTo,
+            categoryId: (document.getElementById("sf2CmpCatSelectV8") || {}).value || activeCatId
           });
           syncAll();
         };
 
-        ["sf2CmpAFromV7", "sf2CmpAToV7", "sf2CmpBFromV7", "sf2CmpBToV7", "sf2CmpCatSelectV7"].forEach((id) => {
+        ["sf2CmpAFromV8", "sf2CmpAToV8", "sf2CmpBFromV8", "sf2CmpBToV8", "sf2CmpCatSelectV8"].forEach((id) => {
           const el = document.getElementById(id);
           if (el) el.addEventListener("change", bindChange);
         });
 
-        const weekBtn = document.getElementById("sf2CmpPresetWeekV7");
+        const weekBtn = document.getElementById("sf2CmpPresetWeekV8");
         if (weekBtn) {
           weekBtn.addEventListener("click", (e) => {
             e.preventDefault();
@@ -5311,7 +5310,7 @@ if (!window.confirm(msg)) return;
           });
         }
 
-        const monthBtn = document.getElementById("sf2CmpPresetMonthV7");
+        const monthBtn = document.getElementById("sf2CmpPresetMonthV8");
         if (monthBtn) {
           monthBtn.addEventListener("click", (e) => {
             e.preventDefault();
@@ -5320,7 +5319,7 @@ if (!window.confirm(msg)) return;
           });
         }
 
-        const resetBtn = document.getElementById("sf2CmpResetV7");
+        const resetBtn = document.getElementById("sf2CmpResetV8");
         if (resetBtn) {
           resetBtn.addEventListener("click", (e) => {
             e.preventDefault();
@@ -5425,8 +5424,8 @@ if (!window.confirm(msg)) return;
       };
 
       const syncAll = () => {
-        if (isRendering) return;
-        isRendering = true;
+        if (isSyncing) return;
+        isSyncing = true;
         try {
           const hiddenMap = readHiddenMap();
           const { weekCard, monthCard } = findCompareCards();
@@ -5441,41 +5440,31 @@ if (!window.confirm(msg)) return;
           renderCustomBox(monthCard, hiddenMap);
           injectThreeBoxesIntoCustomizeModal();
         } finally {
-          setTimeout(() => {
-            isRendering = false;
-          }, 0);
+          isSyncing = false;
         }
       };
 
       syncAll();
-      setTimeout(syncAll, 300);
-      setTimeout(syncAll, 900);
-
-      if (typeof MutationObserver !== "undefined") {
-        const obs = new MutationObserver(() => {
-          if (!isRendering) {
-            setTimeout(syncAll, 50);
-          }
-        });
-        obs.observe(document.body, { childList: true, subtree: true });
-      }
+      setTimeout(syncAll, 600);
 
       const langBtn = document.getElementById("langToggleBtn");
       if (langBtn) {
-        langBtn.addEventListener("click", () => {
-          setTimeout(syncAll, 90);
-          setTimeout(syncAll, 320);
-        });
+        langBtn.addEventListener("click", () => setTimeout(syncAll, 120));
+      }
+
+      const visBtn = document.getElementById("openVisibilityBtn");
+      if (visBtn) {
+        visBtn.addEventListener("click", () => setTimeout(syncAll, 80));
       }
     } catch (err) {
-      if (window.console && console.warn) console.warn("Custom range from list v7 guard:", err);
+      if (window.console && console.warn) console.warn("Custom range from list v8 guard:", err);
     }
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initCustomRangeFromListV7);
+    document.addEventListener("DOMContentLoaded", initCustomRangeFromListV8);
   } else {
-    initCustomRangeFromListV7();
+    initCustomRangeFromListV8();
   }
 })();
 </script>
