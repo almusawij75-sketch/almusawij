@@ -4858,5 +4858,104 @@ if (!window.confirm(msg)) return;
   }
 })();
 </script>
+  <!-- Table Footer Total Row v1 -->
+<script>
+(function () {
+  function initTableFooterTotal() {
+    try {
+      const tbody = document.getElementById("expensesTableBody");
+      if (!tbody || !tbody.parentElement) return;
+      const table = tbody.parentElement;
+      let isUpdating = false;
+
+      const isEn = () => {
+        const lang = (document.documentElement.lang || "").toLowerCase();
+        const dir = (document.documentElement.dir || "").toLowerCase();
+        return lang.startsWith("en") && dir !== "rtl";
+      };
+
+      const renderFooterTotal = () => {
+        if (isUpdating) return;
+        isUpdating = true;
+        try {
+          let tfoot = document.getElementById("sf2ExpensesTableFooter");
+          const rows = Array.from(tbody.querySelectorAll("tr"));
+
+          // حساب المجموع من عمود المبالغ (العمود الرابع) للصفوف الفعلية
+          let sum = 0;
+          let count = 0;
+          rows.forEach((tr) => {
+            const tds = tr.querySelectorAll("td");
+            if (tds.length < 4) return;
+            const raw = (tds[3].textContent || "").replace(/[^0-9.-]/g, "");
+            const val = parseFloat(raw);
+            if (Number.isFinite(val)) {
+              sum += val;
+              count += 1;
+            }
+          });
+
+          if (count === 0) {
+            if (tfoot) tfoot.remove();
+            return;
+          }
+
+          if (!tfoot) {
+            tfoot = document.createElement("tfoot");
+            tfoot.id = "sf2ExpensesTableFooter";
+            table.appendChild(tfoot);
+          }
+
+          const topTotalEl = document.getElementById("filteredExpenseTotal");
+          const topText = topTotalEl ? (topTotalEl.textContent || "").trim() : "";
+          const currMatch = topText.match(/\b(SAR|USD)\b/i);
+          const curr = currMatch ? currMatch[1].toUpperCase() : "SAR";
+          const formattedSum = `${sum.toLocaleString("en-US", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+          })} ${curr}`;
+
+          const label = isEn() ? `Total (${count})` : `المجموع (${count})`;
+
+          tfoot.innerHTML = `
+            <tr class="theme-subtle font-extrabold border-t-2" style="border-color: var(--border-color);">
+              <td colspan="3" class="py-3 px-3 text-start text-xs sm:text-sm">${label}</td>
+              <td class="py-3 px-3 text-end text-xs sm:text-sm text-rose-500 whitespace-nowrap">${formattedSum}</td>
+              <td class="py-3 px-3"></td>
+            </tr>
+          `;
+        } finally {
+          setTimeout(() => {
+            isUpdating = false;
+          }, 20);
+        }
+      };
+
+      const obs = new MutationObserver(() => {
+        if (!isUpdating) {
+          setTimeout(renderFooterTotal, 30);
+        }
+      });
+      obs.observe(tbody, { childList: true, subtree: true });
+
+      const langBtn = document.getElementById("langToggleBtn");
+      if (langBtn) {
+        langBtn.addEventListener("click", () => setTimeout(renderFooterTotal, 80));
+      }
+
+      renderFooterTotal();
+      setTimeout(renderFooterTotal, 300);
+    } catch (err) {
+      if (window.console && console.warn) console.warn("Table footer total v1:", err);
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initTableFooterTotal);
+  } else {
+    initTableFooterTotal();
+  }
+})();
+</script>
 </body>
 </html>
