@@ -4038,75 +4038,106 @@ if (!window.confirm(msg)) return;
   }
 })();
 </script>
-  <!-- Custom Range Comparison Box v6 (Exact Period Sum + Clean Layout + Customize Modal + Bilingual AR/EN) -->
+  <!-- Custom Range Comparison Box v12 (Clean & Complete + Category Filter + Modal Sync + Bilingual AR/EN) -->
 <script>
 (function () {
-  function initCustomRangeFromListV6() {
+  function initCustomRangeComparisonV12() {
     try {
       const BOX_ID = "sf2CustomRangeCompareBox";
-      const ITEMS_WRAP_ID = "sf2CustomCompareToggleRowsV6";
-      const PERIODS_KEY = "sf2_custom_range_compare_v2";
-      const VIS_KEY = "sf2_hidden_compare_boxes_v1";
-      let isRendering = false;
+      const MODAL_ROWS_ID = "sf2CustomCompareToggleRowsV12";
+      const SETTINGS_KEY = "sf2_custom_range_compare_v12";
+      const VISIBILITY_KEY = "sf2_hidden_compare_boxes_v1";
 
-      const getLang = () => {
-        try {
-          if (typeof window.state !== "undefined" && window.state && (window.state.language === "en" || window.state.language === "ar")) {
-            return window.state.language;
-          }
-          if (typeof state !== "undefined" && state && (state.language === "en" || state.language === "ar")) {
-            return state.language;
-          }
-        } catch (_) {}
-        const langAttr = ((document.documentElement && document.documentElement.lang) || "").toLowerCase();
-        const dirAttr = ((document.documentElement && document.documentElement.dir) || "").toLowerCase();
-        return langAttr.indexOf("en") === 0 && dirAttr !== "rtl" ? "en" : "ar";
+      const toIsoDate = (d) => {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        return `${y}-${m}-${day}`;
       };
 
-      const toIso = (d) =>
-        `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-
-      const getDefaultPeriods = () => {
+      const getWeekPreset = () => {
         const now = new Date();
-        const p2End = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-        const p2Start = new Date(p2End.getFullYear(), p2End.getMonth(), p2End.getDate() - 6);
-        const p1End = new Date(p2Start.getFullYear(), p2Start.getMonth(), p2Start.getDate() - 1);
-        const p1Start = new Date(p1End.getFullYear(), p1End.getMonth(), p1End.getDate() - 6);
+        const bEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const bStart = new Date(bEnd.getFullYear(), bEnd.getMonth(), bEnd.getDate() - 6);
+        const aEnd = new Date(bStart.getFullYear(), bStart.getMonth(), bStart.getDate() - 1);
+        const aStart = new Date(aEnd.getFullYear(), aEnd.getMonth(), aEnd.getDate() - 6);
         return {
-          aFrom: toIso(p1Start),
-          aTo: toIso(p1End),
-          bFrom: toIso(p2Start),
-          bTo: toIso(p2End)
+          aFrom: toIsoDate(aStart),
+          aTo: toIsoDate(aEnd),
+          bFrom: toIsoDate(bStart),
+          bTo: toIsoDate(bEnd)
         };
       };
 
-      const readPeriods = () => {
-        const defs = getDefaultPeriods();
-        try {
-          const raw = localStorage.getItem(PERIODS_KEY);
-          if (!raw) return defs;
-          const p = JSON.parse(raw);
-          if (p && p.aFrom && p.aTo && p.bFrom && p.bTo) {
-            return {
-              aFrom: String(p.aFrom),
-              aTo: String(p.aTo),
-              bFrom: String(p.bFrom),
-              bTo: String(p.bTo)
-            };
-          }
-        } catch (_) {}
-        return defs;
+      const getMonthPreset = () => {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = now.getMonth();
+        const bStart = new Date(y, m, 1);
+        const bEnd = new Date(y, m + 1, 0);
+        const aStart = new Date(y, m - 1, 1);
+        const aEnd = new Date(y, m, 0);
+        return {
+          aFrom: toIsoDate(aStart),
+          aTo: toIsoDate(aEnd),
+          bFrom: toIsoDate(bStart),
+          bTo: toIsoDate(bEnd)
+        };
       };
 
-      const writePeriods = (p) => {
+      const getAppState = () => {
         try {
-          localStorage.setItem(PERIODS_KEY, JSON.stringify(p));
+          if (window.__sf2App && typeof window.__sf2App.getState === "function") {
+            const s = window.__sf2App.getState();
+            if (s && typeof s === "object") return s;
+          }
+        } catch (_) {}
+        try {
+          if (typeof window.state !== "undefined" && window.state) return window.state;
+        } catch (_) {}
+        try {
+          const raw = localStorage.getItem("finance_dashboard_guest_v1");
+          if (raw) return JSON.parse(raw);
+        } catch (_) {}
+        return null;
+      };
+
+      const getLang = () => {
+        const st = getAppState();
+        if (st && (st.language === "ar" || st.language === "en")) return st.language;
+        const langAttr = ((document.documentElement && document.documentElement.lang) || "").toLowerCase();
+        const dirAttr = ((document.documentElement && document.documentElement.dir) || "").toLowerCase();
+        return langAttr.startsWith("en") && dirAttr !== "rtl" ? "en" : "ar";
+      };
+
+      const readSettings = () => {
+        const preset = getWeekPreset();
+        const fallback = { ...preset, categoryId: "all" };
+        try {
+          const raw = localStorage.getItem(SETTINGS_KEY);
+          if (!raw) return fallback;
+          const p = JSON.parse(raw);
+          return {
+            aFrom: p && p.aFrom ? String(p.aFrom) : preset.aFrom,
+            aTo: p && p.aTo ? String(p.aTo) : preset.aTo,
+            bFrom: p && p.bFrom ? String(p.bFrom) : preset.bFrom,
+            bTo: p && p.bTo ? String(p.bTo) : preset.bTo,
+            categoryId: p && p.categoryId ? String(p.categoryId) : "all"
+          };
+        } catch (_) {
+          return fallback;
+        }
+      };
+
+      const writeSettings = (next) => {
+        try {
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
         } catch (_) {}
       };
 
       const readHiddenMap = () => {
         try {
-          const raw = localStorage.getItem(VIS_KEY);
+          const raw = localStorage.getItem(VISIBILITY_KEY);
           if (!raw) return { week: false, month: false, custom: false };
           const obj = JSON.parse(raw);
           return {
@@ -4119,386 +4150,355 @@ if (!window.confirm(msg)) return;
         }
       };
 
-      const writeHiddenMap = (map) => {
+      const writeHiddenMap = (next) => {
         try {
-          localStorage.setItem(VIS_KEY, JSON.stringify(map));
+          localStorage.setItem(VISIBILITY_KEY, JSON.stringify(next));
         } catch (_) {}
       };
 
-      const formatSar = (val) => {
-        const num = Number(val);
-        const safe = Number.isFinite(num) ? num : 0;
-        return `SAR ${safe.toLocaleString("en-US", {
+      const normalizeDate = (rawDate) => {
+        if (!rawDate) return null;
+        const m = String(rawDate).match(/\b(20\d{2})[-/](\d{1,2})[-/](\d{1,2})\b/);
+        if (!m) return null;
+        return `${m[1]}-${String(m[2]).padStart(2, "0")}-${String(m[3]).padStart(2, "0")}`;
+      };
+
+      const formatCurrency = (sarAmount) => {
+        const st = getAppState();
+        const rate = st && Number(st.exchangeRate) > 0 ? Number(st.exchangeRate) : 3.75;
+        const curr = st && st.currency === "USD" ? "USD" : "SAR";
+        const converted = curr === "USD" ? (Number(sarAmount) || 0) / rate : (Number(sarAmount) || 0);
+        const formatted = (Number.isFinite(converted) ? converted : 0).toLocaleString("en-US", {
           minimumFractionDigits: 2,
           maximumFractionDigits: 2
-        })}`;
+        });
+        return `${formatted} ${curr}`;
       };
 
-      const extractIsoDate = (txt) => {
-        if (!txt) return null;
-        const m = String(txt).match(/\b(20\d{2})[-/](\d{1,2})[-/](\d{1,2})\b/);
-        if (m) {
-          return `${m[1]}-${String(m[2]).padStart(2, "0")}-${String(m[3]).padStart(2, "0")}`;
-        }
-        return null;
-      };
-
-      const extractDecimalAmount = (txt) => {
-        if (!txt) return null;
-        const s = String(txt).replace(/\b20\d{2}[-/]\d{1,2}[-/]\d{1,2}\b/g, " ");
-        const matches = Array.from(s.matchAll(/(?:SAR|R)?\s*([0-9][0-9,]*(?:\.[0-9]{1,2}))/gi));
-        if (matches.length > 0) {
-          const last = matches[matches.length - 1][1];
-          const num = parseFloat(last.replace(/,/g, ""));
-          return Number.isFinite(num) && num > 0 ? num : null;
-        }
-        const intMatch = s.match(/(?:SAR|R)\s*([0-9][0-9,]*)/i);
-        if (intMatch) {
-          const num = parseFloat(intMatch[1].replace(/,/g, ""));
-          return Number.isFinite(num) && num > 0 ? num : null;
-        }
-        return null;
-      };
-
-      const collectExpenses = () => {
-        const list = [];
-        const seen = new Set();
-
-        // أولاً: قراءة مصفوفة المصروفات من state إن وُجدت لأنها تحوي كافة التواريخ حتى لو كانت اللستة مفلترة
-        try {
-          const st = typeof window.state !== "undefined" ? window.state : typeof state !== "undefined" ? state : null;
-          if (st && Array.isArray(st.expenses) && st.expenses.length > 0) {
-            st.expenses.forEach((exp, idx) => {
-              if (!exp || typeof exp !== "object") return;
-              const dIso = extractIsoDate(exp.date || exp.createdAt || exp.day || exp.timestamp || "");
-              const amt = Math.abs(Number(exp.amount ?? exp.value ?? exp.price ?? exp.total ?? 0));
-              if (dIso && Number.isFinite(amt) && amt > 0) {
-                const key = exp.id ? `id:${exp.id}` : `st:${idx}|${dIso}|${amt.toFixed(2)}`;
-                if (!seen.has(key)) {
-                  seen.add(key);
-                  list.push({ date: dIso, amount: amt });
-                }
-              }
-            });
-          }
-        } catch (_) {}
-
-        // ثانياً: إذا لم تتوفر مصفوفة state.expenses، نقرأ صفوف اللستة الظاهرة في الصفحة
-        if (list.length === 0) {
-          const rows = Array.from(document.querySelectorAll("table tbody tr, tr"));
-          rows.forEach((row, idx) => {
-            if (!row || (row.closest && row.closest("#" + BOX_ID))) return;
-            const txt = (row.textContent || "").trim();
-            const dIso = extractIsoDate(txt);
-            const amt = extractDecimalAmount(txt);
-            if (dIso && amt !== null && amt > 0) {
-              const key = `row:${idx}|${dIso}|${amt.toFixed(2)}`;
-              if (!seen.has(key)) {
-                seen.add(key);
-                list.push({ date: dIso, amount: amt });
-              }
-            }
-          });
-        }
-
-        return list;
-      };
-
-      const sumBetween = (fromIso, toIso) => {
+      const sumExpensesInPeriod = (fromIso, toIso, categoryId) => {
         if (!fromIso || !toIso) return 0;
         const start = fromIso <= toIso ? fromIso : toIso;
         const end = fromIso <= toIso ? toIso : fromIso;
-        const items = collectExpenses();
-        let total = 0;
-        items.forEach((it) => {
-          if (it.date >= start && it.date <= end) {
-            total += it.amount;
+        const st = getAppState();
+        if (!st || !Array.isArray(st.expenses)) return 0;
+
+        let sum = 0;
+        st.expenses.forEach((exp) => {
+          if (!exp || typeof exp !== "object") return;
+          if (categoryId && categoryId !== "all" && String(exp.categoryId) !== String(categoryId)) {
+            return;
+          }
+          const dIso = normalizeDate(exp.date);
+          const amt = Math.abs(Number(exp.amount) || 0);
+          if (dIso && dIso >= start && dIso <= end && Number.isFinite(amt) && amt > 0) {
+            sum += amt;
           }
         });
-        return Number(total.toFixed(2));
+        return Number(sum.toFixed(2));
       };
 
-      const findCompareCards = () => {
-        const all = Array.from(document.querySelectorAll("div, section, article"));
-        const weekCard =
-          all.find((el) => {
-            if (el.id === BOX_ID) return false;
-            const t = el.textContent || "";
-            return (
-              (t.includes("مقارنة أسبوع بأسبوع") || t.toLowerCase().includes("week over week")) &&
-              (t.includes("الأسبوع المحدد") || t.toLowerCase().includes("selected week")) &&
-              t.length < 1100
-            );
-          }) || null;
-
-        const monthCard =
-          all.find((el) => {
-            if (el.id === BOX_ID) return false;
-            const t = el.textContent || "";
-            return (
-              (t.includes("مقارنة شهر بشهر") || t.toLowerCase().includes("month over month")) &&
-              (t.includes("الشهر المحدد") || t.toLowerCase().includes("selected month")) &&
-              t.length < 1100
-            );
-          }) || null;
-
-        return { weekCard, monthCard };
-      };
-
-      const findAnchorForCustomBox = (monthCard) => {
-        if (monthCard && monthCard.parentElement) {
-          return { parent: monthCard.parentElement, afterNode: monthCard.nextSibling };
+      const getCategories = () => {
+        const st = getAppState();
+        if (st && Array.isArray(st.categories) && st.categories.length > 0) {
+          return st.categories;
         }
-        const walletTab = document.getElementById("tab-wallet");
-        if (walletTab) return { parent: walletTab, afterNode: null };
+        return [];
+      };
+
+      const getAnchor = () => {
+        const compSection = document.querySelector('[data-widget="comparisons"]');
+        if (compSection && compSection.parentElement) {
+          return {
+            parent: compSection.parentElement,
+            afterNode: compSection.nextSibling,
+            compSection
+          };
+        }
+        const mainEl = document.querySelector("main");
+        if (mainEl) {
+          return { parent: mainEl, afterNode: null, compSection: null };
+        }
         return null;
       };
 
-      const renderCustomBox = (monthCard, hiddenMap) => {
-        let box = document.getElementById(BOX_ID);
+      const ensureBoxDom = (anchor) => {
+        if (!anchor || !anchor.parent) return null;
+
+        const existingAll = Array.from(document.querySelectorAll("#" + BOX_ID));
+        let box = existingAll[0] || null;
+        for (let i = 1; i < existingAll.length; i++) {
+          existingAll[i].remove();
+        }
+
         if (!box) {
-          const anchor = findAnchorForCustomBox(monthCard);
-          if (!anchor || !anchor.parent) return null;
-          box = document.createElement("div");
+          box = document.createElement("section");
           box.id = BOX_ID;
-          box.style.cssText =
-            "background:var(--bg-card,#fffdfb);color:var(--text-primary,#2c221e);border:1px solid var(--border-color,#ead8cb);border-radius:20px;padding:18px;margin-top:14px;box-shadow:0 4px 16px rgba(0,0,0,0.03);";
+          box.setAttribute("data-widget", "customComparison");
+          box.className = "theme-card rounded-2xl p-5 space-y-4";
+          anchor.parent.insertBefore(box, anchor.afterNode);
+        } else if (anchor.afterNode && box.nextSibling !== anchor.afterNode && box.parentElement === anchor.parent) {
           anchor.parent.insertBefore(box, anchor.afterNode);
         }
 
-        box.style.display = hiddenMap.custom ? "none" : "";
-        if (hiddenMap.custom) return box;
-
-        const lang = getLang();
-        const isEn = lang === "en";
-        const periods = readPeriods();
-
-        const valA = sumBetween(periods.aFrom, periods.aTo);
-        const valB = sumBetween(periods.bFrom, periods.bTo);
-        const diff = Number((valB - valA).toFixed(2));
-        const pctText =
-          valA > 0
-            ? `${Math.abs(((valB - valA) / valA) * 100).toFixed(1)}%${diff <= 0 ? "-" : "+"}`
-            : "0.0%";
-
-        const diffAbsStr = Math.abs(diff).toLocaleString("en-US", {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2
-        });
-        const diffSign = diff < 0 ? "-" : "+";
-        const arrow = isEn ? "→" : "←";
-
-        box.innerHTML = `
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;">
-            <span style="font-size:16px;font-weight:800;">${
-              isEn ? "Custom Date Comparison" : "مقارنة فترات مخصصة"
-            }</span>
-            <span style="font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;background:#e6f6ec;color:#15803d;border:1px solid #bbf7d0;">${pctText}</span>
-          </div>
-
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
-            <div style="background:var(--bg-subtle,#fbf2eb);border:1px solid var(--border-color,#ead8cb);border-radius:16px;padding:12px;">
-              <div style="font-size:12px;font-weight:700;color:var(--text-secondary,#6b584e);margin-bottom:8px;">${
-                isEn ? "Period A" : "الفترة الأولى"
-              }</div>
-              <div style="display:grid;gap:6px;margin-bottom:10px;">
-                <input id="sf2CmpAFromV6" type="date" value="${periods.aFrom}" style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:10px;border:1px solid var(--border-color,#e2cbb9);background:var(--bg-card,#fffdfb);color:inherit;font-size:11.5px;font-weight:600;" />
-                <input id="sf2CmpAToV6" type="date" value="${periods.aTo}" style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:10px;border:1px solid var(--border-color,#e2cbb9);background:var(--bg-card,#fffdfb);color:inherit;font-size:11.5px;font-weight:600;" />
-              </div>
-              <div style="font-size:15px;font-weight:800;white-space:nowrap;">${formatSar(valA)}</div>
+        if (!document.getElementById("sf2CmpV12Title")) {
+          box.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 id="sf2CmpV12Title" class="text-sm sm:text-base font-extrabold"></h3>
+              <span id="sf2CmpV12Badge" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold">0.0%</span>
             </div>
 
-            <div style="background:var(--bg-subtle,#fbf2eb);border:1px solid var(--border-color,#ead8cb);border-radius:16px;padding:12px;">
-              <div style="font-size:12px;font-weight:700;color:var(--text-secondary,#6b584e);margin-bottom:8px;">${
-                isEn ? "Period B" : "الفترة الثانية"
-              }</div>
-              <div style="display:grid;gap:6px;margin-bottom:10px;">
-                <input id="sf2CmpBFromV6" type="date" value="${periods.bFrom}" style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:10px;border:1px solid var(--border-color,#e2cbb9);background:var(--bg-card,#fffdfb);color:inherit;font-size:11.5px;font-weight:600;" />
-                <input id="sf2CmpBToV6" type="date" value="${periods.bTo}" style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:10px;border:1px solid var(--border-color,#e2cbb9);background:var(--bg-card,#fffdfb);color:inherit;font-size:11.5px;font-weight:600;" />
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <select id="sf2CmpV12Cat" class="theme-input rounded-xl px-3 py-1.5 text-xs sm:text-sm font-bold flex-1 min-w-[180px] cursor-pointer"></select>
+              <div class="flex items-center gap-1.5">
+                <button type="button" id="sf2CmpV12WeekPreset" class="theme-input rounded-xl px-3 py-1.5 text-xs font-bold hover:opacity-80 transition"></button>
+                <button type="button" id="sf2CmpV12MonthPreset" class="theme-input rounded-xl px-3 py-1.5 text-xs font-bold hover:opacity-80 transition"></button>
+                <button type="button" id="sf2CmpV12Reset" class="text-xs font-extrabold underline px-2 py-1" style="color: var(--accent);"></button>
               </div>
-              <div style="font-size:15px;font-weight:800;white-space:nowrap;">${formatSar(valB)}</div>
             </div>
-          </div>
 
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--text-secondary,#6b584e);direction:ltr;text-align:left;">
-            <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">SAR (${periods.aFrom} ${arrow} ${periods.aTo}) • (${periods.bFrom} ${arrow} ${periods.bTo}) ${diffAbsStr}${diffSign}</span>
-            <button id="sf2CmpResetV6" type="button" style="border:none;background:transparent;color:var(--accent,#c2410c);font-size:12px;font-weight:700;cursor:pointer;padding:2px 4px;flex-shrink:0;">${
-              isEn ? "Reset" : "إعادة"
-            }</button>
-          </div>
-        `;
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div class="theme-subtle rounded-2xl p-3.5 space-y-2.5">
+                <div id="sf2CmpV12LabelA" class="text-xs font-bold text-muted"></div>
+                <div class="grid grid-cols-2 gap-2">
+                  <input id="sf2CmpV12AFrom" type="date" class="theme-input rounded-xl px-2.5 py-1.5 text-xs font-semibold w-full" />
+                  <input id="sf2CmpV12ATo" type="date" class="theme-input rounded-xl px-2.5 py-1.5 text-xs font-semibold w-full" />
+                </div>
+                <div id="sf2CmpV12ValA" class="text-lg font-extrabold">0.00 SAR</div>
+              </div>
 
-        const bindChange = () => {
-          writePeriods({
-            aFrom: (document.getElementById("sf2CmpAFromV6") || {}).value || periods.aFrom,
-            aTo: (document.getElementById("sf2CmpAToV6") || {}).value || periods.aTo,
-            bFrom: (document.getElementById("sf2CmpBFromV6") || {}).value || periods.bFrom,
-            bTo: (document.getElementById("sf2CmpBToV6") || {}).value || periods.bTo
+              <div class="theme-subtle rounded-2xl p-3.5 space-y-2.5">
+                <div id="sf2CmpV12LabelB" class="text-xs font-bold text-muted"></div>
+                <div class="grid grid-cols-2 gap-2">
+                  <input id="sf2CmpV12BFrom" type="date" class="theme-input rounded-xl px-2.5 py-1.5 text-xs font-semibold w-full" />
+                  <input id="sf2CmpV12BTo" type="date" class="theme-input rounded-xl px-2.5 py-1.5 text-xs font-semibold w-full" />
+                </div>
+                <div id="sf2CmpV12ValB" class="text-lg font-extrabold">0.00 SAR</div>
+              </div>
+            </div>
+
+            <div id="sf2CmpV12DiffText" class="text-xs font-semibold text-muted" dir="ltr"></div>
+          `;
+
+          const onChangeInputs = () => {
+            const cur = readSettings();
+            writeSettings({
+              aFrom: (document.getElementById("sf2CmpV12AFrom") || {}).value || cur.aFrom,
+              aTo: (document.getElementById("sf2CmpV12ATo") || {}).value || cur.aTo,
+              bFrom: (document.getElementById("sf2CmpV12BFrom") || {}).value || cur.bFrom,
+              bTo: (document.getElementById("sf2CmpV12BTo") || {}).value || cur.bTo,
+              categoryId: (document.getElementById("sf2CmpV12Cat") || {}).value || "all"
+            });
+            renderAll();
+          };
+
+          ["sf2CmpV12AFrom", "sf2CmpV12ATo", "sf2CmpV12BFrom", "sf2CmpV12BTo", "sf2CmpV12Cat"].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener("change", onChangeInputs);
           });
-          syncAll();
-        };
 
-        ["sf2CmpAFromV6", "sf2CmpAToV6", "sf2CmpBFromV6", "sf2CmpBToV6"].forEach((id) => {
-          const inp = document.getElementById(id);
-          if (inp) inp.addEventListener("change", bindChange);
-        });
+          const weekPresetBtn = document.getElementById("sf2CmpV12WeekPreset");
+          if (weekPresetBtn) {
+            weekPresetBtn.addEventListener("click", () => {
+              const cur = readSettings();
+              writeSettings({ ...getWeekPreset(), categoryId: cur.categoryId });
+              renderAll();
+            });
+          }
 
-        const resetBtn = document.getElementById("sf2CmpResetV6");
-        if (resetBtn) {
-          resetBtn.addEventListener("click", (e) => {
-            e.preventDefault();
-            writePeriods(getDefaultPeriods());
-            syncAll();
-          });
+          const monthPresetBtn = document.getElementById("sf2CmpV12MonthPreset");
+          if (monthPresetBtn) {
+            monthPresetBtn.addEventListener("click", () => {
+              const cur = readSettings();
+              writeSettings({ ...getMonthPreset(), categoryId: cur.categoryId });
+              renderAll();
+            });
+          }
+
+          const resetBtn = document.getElementById("sf2CmpV12Reset");
+          if (resetBtn) {
+            resetBtn.addEventListener("click", () => {
+              writeSettings({ ...getWeekPreset(), categoryId: "all" });
+              renderAll();
+            });
+          }
         }
 
         return box;
       };
 
-      const findCustomizeModalContainer = () => {
-        const all = Array.from(document.querySelectorAll("div, section, dialog"));
-        const heading = all.find((el) => {
-          const t = (el.textContent || "").trim();
-          return (
-            (t.includes("تخصيص عناصر لوحة التحكم") || t.toLowerCase().includes("customize dashboard")) &&
-            t.length < 120
-          );
-        });
-        if (!heading) return null;
+      const renderBox = (anchor, hiddenMap) => {
+        const box = ensureBoxDom(anchor);
+        if (!box) return;
 
-        let curr = heading.parentElement;
-        for (let i = 0; i < 4 && curr; i++) {
-          const rows = Array.from(curr.querySelectorAll("div, button, label")).filter((n) => {
-            const txt = (n.textContent || "").trim();
-            return (
-              txt.includes("شريط تصدير التقارير") ||
-              txt.includes("الرسوم البيانية التحليلية") ||
-              txt.toLowerCase().includes("export") ||
-              txt.toLowerCase().includes("chart")
-            );
-          });
-          if (rows.length > 0) {
-            const lastRow = rows[rows.length - 1];
-            const rowParent = lastRow.parentElement || curr;
-            return { rowParent, afterNode: lastRow.nextSibling };
-          }
-          curr = curr.parentElement;
+        const parentHidden = Boolean(anchor.compSection && anchor.compSection.classList.contains("hidden"));
+        if (parentHidden || hiddenMap.custom) {
+          box.classList.add("hidden");
+          return;
         }
-        return null;
+        box.classList.remove("hidden");
+
+        const isEn = getLang() === "en";
+        const settings = readSettings();
+        const categories = getCategories();
+
+        const validCatId =
+          settings.categoryId === "all" || categories.some((c) => String(c.id) === String(settings.categoryId))
+            ? settings.categoryId
+            : "all";
+
+        const valA = sumExpensesInPeriod(settings.aFrom, settings.aTo, validCatId);
+        const valB = sumExpensesInPeriod(settings.bFrom, settings.bTo, validCatId);
+        const diff = Number((valB - valA).toFixed(2));
+
+        let pct = 0;
+        if (valA > 0) {
+          pct = (diff / valA) * 100;
+        } else if (valB > 0) {
+          pct = 100;
+        }
+
+        const titleEl = document.getElementById("sf2CmpV12Title");
+        if (titleEl) {
+          titleEl.textContent = isEn ? "Custom Date Range Comparison" : "مقارنة التواريخ المحددة";
+        }
+
+        const badgeEl = document.getElementById("sf2CmpV12Badge");
+        if (badgeEl) {
+          const sign = diff > 0 ? "+" : "";
+          badgeEl.textContent = `${sign}${pct.toFixed(1)}%`;
+          badgeEl.className = `px-2.5 py-0.5 rounded-full text-xs font-extrabold ${
+            diff > 0 ? "bg-rose-500/15 text-rose-500" : "bg-emerald-500/15 text-emerald-500"
+          }`;
+        }
+
+        const catSel = document.getElementById("sf2CmpV12Cat");
+        if (catSel && document.activeElement !== catSel) {
+          const allText = isEn ? "All Categories" : "جميع الفئات";
+          const nextHtml = [
+            `<option value="all">${allText}</option>`,
+            ...categories.map((c) => `<option value="${String(c.id)}">${String(c.name || "")}</option>`)
+          ].join("");
+          if (catSel.innerHTML !== nextHtml) {
+            catSel.innerHTML = nextHtml;
+          }
+          catSel.value = validCatId;
+        }
+
+        const wBtn = document.getElementById("sf2CmpV12WeekPreset");
+        if (wBtn) wBtn.textContent = isEn ? "7d vs 7d" : "٧ أيام مقابل ٧";
+
+        const mBtn = document.getElementById("sf2CmpV12MonthPreset");
+        if (mBtn) mBtn.textContent = isEn ? "Month vs Month" : "شهر مقابل شهر";
+
+        const rBtn = document.getElementById("sf2CmpV12Reset");
+        if (rBtn) rBtn.textContent = isEn ? "Reset" : "إعادة";
+
+        const lblA = document.getElementById("sf2CmpV12LabelA");
+        if (lblA) lblA.textContent = isEn ? "Period A (Start – End)" : "الفترة الأولى (من – إلى)";
+
+        const lblB = document.getElementById("sf2CmpV12LabelB");
+        if (lblB) lblB.textContent = isEn ? "Period B (Start – End)" : "الفترة الثانية (من – إلى)";
+
+        const setDateVal = (id, v) => {
+          const el = document.getElementById(id);
+          if (el && document.activeElement !== el && el.value !== v) {
+            el.value = v;
+          }
+        };
+        setDateVal("sf2CmpV12AFrom", settings.aFrom);
+        setDateVal("sf2CmpV12ATo", settings.aTo);
+        setDateVal("sf2CmpV12BFrom", settings.bFrom);
+        setDateVal("sf2CmpV12BTo", settings.bTo);
+
+        const valAEl = document.getElementById("sf2CmpV12ValA");
+        if (valAEl) valAEl.textContent = formatCurrency(valA);
+
+        const valBEl = document.getElementById("sf2CmpV12ValB");
+        if (valBEl) valBEl.textContent = formatCurrency(valB);
+
+        const diffEl = document.getElementById("sf2CmpV12DiffText");
+        if (diffEl) {
+          const sign = diff > 0 ? "+" : diff < 0 ? "-" : "";
+          diffEl.textContent = `${sign}${formatCurrency(Math.abs(diff))} (${settings.aFrom} -> ${settings.aTo} vs ${settings.bFrom} -> ${settings.bTo})`;
+        }
       };
 
-      const injectThreeBoxesIntoCustomizeModal = () => {
-        const target = findCustomizeModalContainer();
-        if (!target || !target.rowParent) return;
+      const renderVisibilityControlsInModal = (hiddenMap) => {
+        const modal = document.getElementById("visibilityModal");
+        if (!modal) return;
+        const container = modal.querySelector(".space-y-2\\.5") || modal.querySelector(".space-y-2");
+        if (!container) return;
 
-        const lang = getLang();
-        const isEn = lang === "en";
-        const hiddenMap = readHiddenMap();
-
-        let wrap = document.getElementById(ITEMS_WRAP_ID);
+        let wrap = document.getElementById(MODAL_ROWS_ID);
         if (!wrap) {
           wrap = document.createElement("div");
-          wrap.id = ITEMS_WRAP_ID;
-          wrap.style.cssText = "display:grid;gap:8px;margin-top:8px;";
-          target.rowParent.insertBefore(wrap, target.afterNode);
+          wrap.id = MODAL_ROWS_ID;
+          wrap.className = "space-y-2 pt-1";
+          container.appendChild(wrap);
         }
 
-        const items = [
-          {
-            key: "week",
-            label: isEn ? "Week-over-Week Box" : "مقارنة أسبوع بأسبوع"
-          },
-          {
-            key: "month",
-            label: isEn ? "Month-over-Month Box" : "مقارنة شهر بشهر"
-          },
-          {
-            key: "custom",
-            label: isEn ? "Custom Date Comparison" : "مقارنة فترات مخصصة"
-          }
+        const isEn = getLang() === "en";
+        const rows = [
+          { key: "week", label: isEn ? "Week-over-Week Card" : "بطاقة مقارنة أسبوع بأسبوع" },
+          { key: "month", label: isEn ? "Month-over-Month Card" : "بطاقة مقارنة شهر بشهر" },
+          { key: "custom", label: isEn ? "Custom Date Range Box" : "صندوق مقارنة التواريخ المحددة" }
         ];
 
-        wrap.innerHTML = items
-          .map((it) => {
-            const checked = !hiddenMap[it.key];
+        const html = rows
+          .map((item) => {
+            const checkedAttr = !hiddenMap[item.key] ? "checked" : "";
             return `
-              <button type="button" data-sf2-toggle-box="${it.key}" style="display:flex;align-items:center;justify-content:space-between;width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--border-color,#ead8cb);background:var(--bg-subtle,#fbf2eb);color:var(--text-primary,#2c221e);font-size:13px;font-weight:700;cursor:pointer;text-align:start;">
-                <span>${it.label}</span>
-                <span style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;background:${
-                  checked ? "#2563eb" : "transparent"
-                };border:1.5px solid ${
-                  checked ? "#2563eb" : "var(--border-color,#cbb4a3)"
-                };color:#ffffff;font-size:12px;font-weight:800;flex-shrink:0;">${checked ? "✓" : ""}</span>
-              </button>
+              <label class="flex items-center justify-between theme-subtle p-3 rounded-xl cursor-pointer text-sm font-semibold">
+                <span>${item.label}</span>
+                <input type="checkbox" data-sf2-cmp-vis="${item.key}" ${checkedAttr} class="w-4 h-4 accent-blue-600" />
+              </label>
             `;
           })
           .join("");
 
-        wrap.querySelectorAll("button[data-sf2-toggle-box]").forEach((btn) => {
-          btn.addEventListener("click", (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            const key = btn.getAttribute("data-sf2-toggle-box");
-            const next = readHiddenMap();
-            next[key] = !next[key];
-            writeHiddenMap(next);
-            syncAll();
+        if (wrap.innerHTML !== html) {
+          wrap.innerHTML = html;
+          wrap.querySelectorAll("[data-sf2-cmp-vis]").forEach((cb) => {
+            cb.addEventListener("change", () => {
+              const key = cb.getAttribute("data-sf2-cmp-vis");
+              const next = readHiddenMap();
+              next[key] = !cb.checked;
+              writeHiddenMap(next);
+              renderAll();
+            });
           });
-        });
-      };
-
-      const syncAll = () => {
-        if (isRendering) return;
-        isRendering = true;
-        try {
-          const hiddenMap = readHiddenMap();
-          const { weekCard, monthCard } = findCompareCards();
-
-          if (weekCard) {
-            weekCard.style.display = hiddenMap.week ? "none" : "";
-          }
-          if (monthCard) {
-            monthCard.style.display = hiddenMap.month ? "none" : "";
-          }
-
-          renderCustomBox(monthCard, hiddenMap);
-          injectThreeBoxesIntoCustomizeModal();
-        } finally {
-          setTimeout(() => {
-            isRendering = false;
-          }, 0);
         }
       };
 
-      syncAll();
-      setTimeout(syncAll, 300);
-      setTimeout(syncAll, 900);
+      const renderAll = () => {
+        const hiddenMap = readHiddenMap();
+        const anchor = getAnchor();
 
-      if (typeof MutationObserver !== "undefined") {
-        const obs = new MutationObserver(() => {
-          if (!isRendering) {
-            setTimeout(syncAll, 50);
+        if (anchor && anchor.compSection) {
+          const cards = anchor.compSection.children;
+          if (cards && cards.length >= 2) {
+            cards[0].style.display = hiddenMap.week ? "none" : "";
+            cards[1].style.display = hiddenMap.month ? "none" : "";
           }
-        });
-        obs.observe(document.body, { childList: true, subtree: true });
-      }
+        }
 
-      const langBtn = document.getElementById("langToggleBtn");
-      if (langBtn) {
-        langBtn.addEventListener("click", () => {
-          setTimeout(syncAll, 90);
-          setTimeout(syncAll, 320);
-        });
-      }
+        renderBox(anchor, hiddenMap);
+        renderVisibilityControlsInModal(hiddenMap);
+      };
+
+      renderAll();
+      setInterval(renderAll, 1200);
     } catch (err) {
-      if (window.console && console.warn) console.warn("Custom range from list v6 guard:", err);
+      if (window.console && console.warn) {
+        console.warn("Custom range comparison v12 guard:", err);
+      }
     }
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initCustomRangeFromListV6);
+    document.addEventListener("DOMContentLoaded", initCustomRangeComparisonV12);
   } else {
-    initCustomRangeFromListV6();
+    initCustomRangeComparisonV12();
   }
 })();
 </script>
