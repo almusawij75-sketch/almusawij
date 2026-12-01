@@ -4038,7 +4038,7 @@ if (!window.confirm(msg)) return;
   }
 })();
 </script>
-  <!-- Custom Range Comparison Box v12 (Clean & Complete + Category Filter + Modal Sync + Bilingual AR/EN) -->
+  <!-- Custom Range Comparison Box v12.1 (Smooth Dropdown on Mobile + Category Filter + Modal Sync + Bilingual AR/EN) -->
 <script>
 (function () {
   function initCustomRangeComparisonV12() {
@@ -4047,6 +4047,26 @@ if (!window.confirm(msg)) return;
       const MODAL_ROWS_ID = "sf2CustomCompareToggleRowsV12";
       const SETTINGS_KEY = "sf2_custom_range_compare_v12";
       const VISIBILITY_KEY = "sf2_hidden_compare_boxes_v1";
+
+      let isInteracting = false;
+      let interactTimer = null;
+
+      const pauseAutoSync = (ms = 4000) => {
+        isInteracting = true;
+        clearTimeout(interactTimer);
+        interactTimer = setTimeout(() => {
+          isInteracting = false;
+          renderAll();
+        }, ms);
+      };
+
+      const resumeAutoSyncSoon = () => {
+        clearTimeout(interactTimer);
+        interactTimer = setTimeout(() => {
+          isInteracting = false;
+          renderAll();
+        }, 250);
+      };
 
       const toIsoDate = (d) => {
         const y = d.getFullYear();
@@ -4279,21 +4299,41 @@ if (!window.confirm(msg)) return;
             <div id="sf2CmpV12DiffText" class="text-xs font-semibold text-muted" dir="ltr"></div>
           `;
 
-          const onChangeInputs = () => {
-            const cur = readSettings();
-            writeSettings({
-              aFrom: (document.getElementById("sf2CmpV12AFrom") || {}).value || cur.aFrom,
-              aTo: (document.getElementById("sf2CmpV12ATo") || {}).value || cur.aTo,
-              bFrom: (document.getElementById("sf2CmpV12BFrom") || {}).value || cur.bFrom,
-              bTo: (document.getElementById("sf2CmpV12BTo") || {}).value || cur.bTo,
-              categoryId: (document.getElementById("sf2CmpV12Cat") || {}).value || "all"
+          const catSel = document.getElementById("sf2CmpV12Cat");
+          if (catSel) {
+            catSel.addEventListener("pointerdown", () => pauseAutoSync(6000));
+            catSel.addEventListener("mousedown", () => pauseAutoSync(6000));
+            catSel.addEventListener("touchstart", () => pauseAutoSync(6000), { passive: true });
+            catSel.addEventListener("focus", () => pauseAutoSync(6000));
+            catSel.addEventListener("blur", resumeAutoSyncSoon);
+            catSel.addEventListener("change", () => {
+              const cur = readSettings();
+              writeSettings({
+                ...cur,
+                categoryId: catSel.value || "all"
+              });
+              resumeAutoSyncSoon();
+              renderAll();
             });
-            renderAll();
-          };
+          }
 
-          ["sf2CmpV12AFrom", "sf2CmpV12ATo", "sf2CmpV12BFrom", "sf2CmpV12BTo", "sf2CmpV12Cat"].forEach((id) => {
+          ["sf2CmpV12AFrom", "sf2CmpV12ATo", "sf2CmpV12BFrom", "sf2CmpV12BTo"].forEach((id) => {
             const el = document.getElementById(id);
-            if (el) el.addEventListener("change", onChangeInputs);
+            if (!el) return;
+            el.addEventListener("focus", () => pauseAutoSync(6000));
+            el.addEventListener("blur", resumeAutoSyncSoon);
+            el.addEventListener("change", () => {
+              const cur = readSettings();
+              writeSettings({
+                aFrom: (document.getElementById("sf2CmpV12AFrom") || {}).value || cur.aFrom,
+                aTo: (document.getElementById("sf2CmpV12ATo") || {}).value || cur.aTo,
+                bFrom: (document.getElementById("sf2CmpV12BFrom") || {}).value || cur.bFrom,
+                bTo: (document.getElementById("sf2CmpV12BTo") || {}).value || cur.bTo,
+                categoryId: cur.categoryId
+              });
+              resumeAutoSyncSoon();
+              renderAll();
+            });
           });
 
           const weekPresetBtn = document.getElementById("sf2CmpV12WeekPreset");
@@ -4372,7 +4412,7 @@ if (!window.confirm(msg)) return;
         }
 
         const catSel = document.getElementById("sf2CmpV12Cat");
-        if (catSel && document.activeElement !== catSel) {
+        if (catSel && !isInteracting && document.activeElement !== catSel) {
           const allText = isEn ? "All Categories" : "جميع الفئات";
           const nextHtml = [
             `<option value="all">${allText}</option>`,
@@ -4381,7 +4421,9 @@ if (!window.confirm(msg)) return;
           if (catSel.innerHTML !== nextHtml) {
             catSel.innerHTML = nextHtml;
           }
-          catSel.value = validCatId;
+          if (catSel.value !== validCatId) {
+            catSel.value = validCatId;
+          }
         }
 
         const wBtn = document.getElementById("sf2CmpV12WeekPreset");
@@ -4401,7 +4443,7 @@ if (!window.confirm(msg)) return;
 
         const setDateVal = (id, v) => {
           const el = document.getElementById(id);
-          if (el && document.activeElement !== el && el.value !== v) {
+          if (el && !isInteracting && document.activeElement !== el && el.value !== v) {
             el.value = v;
           }
         };
@@ -4487,10 +4529,14 @@ if (!window.confirm(msg)) return;
       };
 
       renderAll();
-      setInterval(renderAll, 1200);
+      setInterval(() => {
+        if (!isInteracting) {
+          renderAll();
+        }
+      }, 2000);
     } catch (err) {
       if (window.console && console.warn) {
-        console.warn("Custom range comparison v12 guard:", err);
+        console.warn("Custom range comparison v12.1 guard:", err);
       }
     }
   }
