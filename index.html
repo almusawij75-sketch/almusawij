@@ -2216,39 +2216,79 @@ window.addEventListener("DOMContentLoaded", () => {
   setTimeout(() => window.updateResetDepositButtonsLang(), 300);
 });
 </script>
-  <!-- Smart Financial Assistant Widget v16 -->
+  <!-- Smart Financial Assistant Agent v21 (Proactive Alerts + Rich Memory + Comparisons + Categories + Goals + Theme Sync + Optional LLM API) -->
 <div id="sf2Widget" style="position:fixed;bottom:20px;left:20px;z-index:9999;font-family:inherit;">
   <button id="sf2ToggleBtn" type="button"
-    style="display:flex;align-items:center;gap:8px;padding:12px 16px;border-radius:999px;border:none;background:#c2410c;color:#fff;font-weight:700;font-size:13px;box-shadow:0 10px 25px rgba(0,0,0,0.18);cursor:pointer;">
+    style="position:relative;display:flex;align-items:center;gap:8px;padding:12px 16px;border-radius:999px;border:none;background:var(--accent,#c2410c);color:#fff;font-weight:800;font-size:13px;box-shadow:0 10px 25px rgba(0,0,0,0.2);cursor:pointer;transition:transform 0.15s ease;">
     <span>🤖</span>
     <span id="sf2BtnLabel">المساعد المالي</span>
+    <span id="sf2AlertDot" style="display:none;width:10px;height:10px;border-radius:999px;background:#facc15;box-shadow:0 0 0 3px rgba(250,204,21,0.35);"></span>
   </button>
 
   <div id="sf2Panel"
-    style="display:none;width:min(375px,calc(100vw - 32px));max-height:78vh;margin-bottom:12px;background:#fff;color:#111827;border-radius:20px;box-shadow:0 20px 45px rgba(0,0,0,0.22);border:1px solid #e5e7eb;overflow:hidden;flex-direction:column;">
-    <div style="padding:12px 14px;background:#9a3412;color:#fff;display:flex;align-items:center;justify-content:space-between;">
-      <div style="font-weight:700;font-size:13px;" id="sf2Title">🤖 المساعد المالي الذكي</div>
-      <button id="sf2CloseBtn" type="button"
-        style="background:rgba(255,255,255,0.18);border:none;color:#fff;border-radius:8px;padding:2px 8px;cursor:pointer;font-weight:700;">✕</button>
+    style="display:none;width:min(405px,calc(100vw - 28px));max-height:83vh;margin-bottom:12px;background:var(--bg-card,#ffffff);color:var(--text-primary,#111827);border-radius:20px;box-shadow:0 22px 48px rgba(0,0,0,0.24);border:1px solid var(--border-color,#e5e7eb);overflow:hidden;flex-direction:column;">
+
+    <!-- Header -->
+    <div id="sf2Header" style="padding:11px 14px;background:var(--accent,#9a3412);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+      <div style="display:flex;align-items:center;gap:6px;font-weight:800;font-size:13px;" id="sf2Title">🤖 المساعد المالي الذكي</div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button id="sf2SettingsBtn" type="button" title="Settings"
+          style="background:rgba(255,255,255,0.2);border:none;color:#fff;border-radius:8px;padding:3px 7px;cursor:pointer;font-size:12px;">⚙️</button>
+        <button id="sf2ClearMemBtn" type="button" title="Reset Chat"
+          style="background:rgba(255,255,255,0.2);border:none;color:#fff;border-radius:8px;padding:3px 7px;cursor:pointer;font-size:11px;font-weight:700;">🗑️</button>
+        <button id="sf2CloseBtn" type="button"
+          style="background:rgba(255,255,255,0.2);border:none;color:#fff;border-radius:8px;padding:2px 8px;cursor:pointer;font-weight:700;">✕</button>
+      </div>
     </div>
 
-    <div id="sf2QuickChips" style="padding:8px 10px;display:flex;flex-wrap:wrap;gap:6px;background:#fff7ed;border-bottom:1px solid #ffedd5;"></div>
+    <!-- Settings Drawer -->
+    <div id="sf2SettingsDrawer" style="display:none;padding:10px 12px;background:var(--bg-subtle,#fff7ed);border-bottom:1px solid var(--border-color,#fed7aa);font-size:11.5px;flex-direction:column;gap:8px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+        <div>
+          <label id="sf2LimitLbl" style="display:block;font-weight:700;margin-bottom:2px;">حد المصروفات الشهري</label>
+          <input id="sf2LimitInput" type="number" min="0" step="50" placeholder="5000"
+            class="theme-input" style="width:100%;box-sizing:border-box;padding:6px 8px;border:1px solid var(--border-color,#fdba74);border-radius:8px;font-size:12px;font-weight:700;" />
+        </div>
+        <div>
+          <label id="sf2SaveGoalLbl" style="display:block;font-weight:700;margin-bottom:2px;">هدف التوفير الشهري</label>
+          <input id="sf2SaveGoalInput" type="number" min="0" step="50" placeholder="2000"
+            class="theme-input" style="width:100%;box-sizing:border-box;padding:6px 8px;border:1px solid var(--border-color,#fdba74);border-radius:8px;font-size:12px;font-weight:700;" />
+        </div>
+      </div>
+      <div>
+        <label id="sf2ApiLbl" style="display:block;font-weight:700;margin-bottom:2px;">رابط API خارجي اختياري (LLM Proxy)</label>
+        <input id="sf2ApiUrlInput" type="url" placeholder="https://your-site.netlify.app/.netlify/functions/agent"
+          class="theme-input" style="width:100%;box-sizing:border-box;padding:6px 8px;border:1px solid var(--border-color,#fdba74);border-radius:8px;font-size:11.5px;" />
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:6px;">
+        <button id="sf2SaveSettingsBtn" type="button"
+          style="padding:5px 12px;border:none;border-radius:8px;background:var(--accent,#c2410c);color:#fff;font-weight:700;font-size:11.5px;cursor:pointer;">حفظ الإعدادات</button>
+      </div>
+    </div>
 
-    <div id="sf2Messages" style="padding:12px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;min-height:190px;max-height:330px;font-size:12.5px;line-height:1.55;"></div>
+    <!-- Quick Chips -->
+    <div id="sf2QuickChips" style="padding:8px 10px;display:flex;flex-wrap:wrap;gap:5px;background:var(--bg-subtle,#fff7ed);border-bottom:1px solid var(--border-color,#ffedd5);"></div>
 
-    <form id="sf2Form" style="display:flex;gap:6px;padding:10px;border-top:1px solid #e5e7eb;background:#fafafa;">
-      <input id="sf2Input" type="text" autocomplete="off"
-        style="flex:1;padding:8px 10px;border:1px solid #d1d5db;border-radius:10px;font-size:12.5px;outline:none;" />
+    <!-- Messages Feed -->
+    <div id="sf2Messages" style="padding:12px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;min-height:220px;max-height:355px;font-size:12.5px;line-height:1.6;"></div>
+
+    <!-- Input Form -->
+    <form id="sf2Form" style="display:flex;gap:6px;padding:10px;border-top:1px solid var(--border-color,#e5e7eb);background:var(--bg-subtle,#fafafa);">
+      <input id="sf2Input" type="text" autocomplete="off" class="theme-input"
+        style="flex:1;padding:8px 10px;border:1px solid var(--border-color,#d1d5db);border-radius:10px;font-size:12.5px;outline:none;" />
       <button id="sf2SendBtn" type="submit"
-        style="padding:8px 12px;border:none;border-radius:10px;background:#c2410c;color:#fff;font-weight:700;font-size:12.5px;cursor:pointer;"></button>
+        style="padding:8px 14px;border:none;border-radius:10px;background:var(--accent,#c2410c);color:#fff;font-weight:700;font-size:12.5px;cursor:pointer;"></button>
     </form>
   </div>
 </div>
 
 <script>
 (function () {
-  function initSf2() {
+  function initSf2AgentV21() {
     try {
+      const MEMORY_KEY = "sf2_agent_memory_v21";
+      const LEGACY_V20_KEY = "sf2_agent_memory_v20";
+
       const normDigits = (s) =>
         String(s || "")
           .replace(/[٠-٩]/g, (d) => "0123456789"["٠١٢٣٤٥٦٧٨٩".indexOf(d)])
@@ -2257,469 +2297,704 @@ window.addEventListener("DOMContentLoaded", () => {
       const parseNum = (s) => {
         const cleaned = normDigits(String(s || "")).replace(/[^0-9.-]/g, "");
         const n = Number(cleaned);
-        return isFinite(n) ? n : null;
+        return Number.isFinite(n) ? n : null;
+      };
+
+      const getAppState = () => {
+        try {
+          if (window.__sf2App && typeof window.__sf2App.getState === "function") {
+            const s = window.__sf2App.getState();
+            if (s && typeof s === "object") return s;
+          }
+        } catch (_) {}
+        try {
+          if (typeof window.state !== "undefined" && window.state) return window.state;
+        } catch (_) {}
+        try {
+          const raw = localStorage.getItem("finance_dashboard_guest_v1");
+          if (raw) return JSON.parse(raw);
+        } catch (_) {}
+        return null;
       };
 
       const isAr = () => {
-        const dir = ((document.documentElement && document.documentElement.dir) || (document.body && document.body.dir) || "").toLowerCase();
+        const st = getAppState();
+        if (st && (st.language === "ar" || st.language === "en")) return st.language === "ar";
+        const dir = ((document.documentElement && document.documentElement.dir) || "").toLowerCase();
         const lang = ((document.documentElement && document.documentElement.lang) || "").toLowerCase();
-        return dir === "rtl" || lang.indexOf("ar") === 0 || ((document.body && document.body.innerText) || "").indexOf("إجمالي الإيداعات") !== -1;
+        return dir === "rtl" || lang.startsWith("ar");
       };
 
-      const fmtMoney = (n) => {
-        const val = Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        return isAr() ? val + " SAR" : "SAR " + val;
+      const fmtMoney = (sarVal) => {
+        const st = getAppState();
+        const rate = st && Number(st.exchangeRate) > 0 ? Number(st.exchangeRate) : 3.75;
+        const curr = st && st.currency === "USD" ? "USD" : "SAR";
+        const num = curr === "USD" ? (Number(sarVal) || 0) / rate : (Number(sarVal) || 0);
+        const val = (Number.isFinite(num) ? num : 0).toLocaleString("en-US", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+        return isAr() ? `${val} ${curr}` : `${curr} ${val}`;
       };
 
-      const knownCats = [
-        "Past Due", "Utilites", "Utilities", "SIM Bill", "Groceries",
-        "Tabby & Tamara", "Car Fuel", "Restaurant", "Car Wash",
-        "Break Groceries", "Other", "Hospital Fees", "Online Purchase"
-      ];
+      const defaultMemory = () => ({
+        monthlyExpenseLimit: 0,
+        monthlySavingsGoal: 0,
+        apiEndpoint: "",
+        notes: [],
+        messages: [],
+        lastAlertFingerprint: ""
+      });
 
-      const readMomComparison = () => {
-        const currEl = document.getElementById("momCurrentVal");
-        const prevEl = document.getElementById("momPrevVal");
-        const diffEl = document.getElementById("momDiffText");
-        const badgeEl = document.getElementById("momBadge");
-
-        const currRaw = currEl ? (currEl.innerText || currEl.textContent || "").trim() : "";
-        const prevRaw = prevEl ? (prevEl.innerText || prevEl.textContent || "").trim() : "";
-        const diffRaw = diffEl ? (diffEl.innerText || diffEl.textContent || "").trim() : "";
-        const badgeRaw = badgeEl ? (badgeEl.innerText || badgeEl.textContent || "").trim() : "";
-
-        const currNum = parseNum(currRaw);
-        const prevNum = parseNum(prevRaw);
-
-        return {
-          hasData: currNum !== null || prevNum !== null || Boolean(currRaw) || Boolean(prevRaw),
-          currText: currRaw || (currNum !== null ? fmtMoney(currNum) : ""),
-          prevText: prevRaw || (prevNum !== null ? fmtMoney(prevNum) : ""),
-          currNum,
-          prevNum,
-          diffText: diffRaw,
-          badgeText: badgeRaw
-        };
-      };
-
-      const readWeekComparison = () => {
-        const currEl = document.getElementById("wowCurrentVal");
-        const prevEl = document.getElementById("wowPrevVal");
-        const diffEl = document.getElementById("wowDiffText");
-        const badgeEl = document.getElementById("wowBadge");
-
-        const currRaw = currEl ? (currEl.innerText || currEl.textContent || "").trim() : "";
-        const prevRaw = prevEl ? (prevEl.innerText || prevEl.textContent || "").trim() : "";
-        const diffRaw = diffEl ? (diffEl.innerText || diffEl.textContent || "").trim() : "";
-        const badgeRaw = badgeEl ? (badgeEl.innerText || badgeEl.textContent || "").trim() : "";
-
-        const currNum = parseNum(currRaw);
-        const prevNum = parseNum(prevRaw);
-
-        return {
-          hasData: currNum !== null || prevNum !== null || Boolean(currRaw) || Boolean(prevRaw),
-          currText: currRaw || (currNum !== null ? fmtMoney(currNum) : ""),
-          prevText: prevRaw || (prevNum !== null ? fmtMoney(prevNum) : ""),
-          currNum,
-          prevNum,
-          diffText: diffRaw,
-          badgeText: badgeRaw
-        };
-      };
-
-      // تجميع كل الفئات من جدول المعاملات المعروض حالياً
-      const readVisibleTableTotals = () => {
+      const loadMemory = () => {
         try {
-          const tbody = document.getElementById("expensesTableBody");
-          if (!tbody) return {};
-          const rows = Array.prototype.slice.call(tbody.querySelectorAll("tr"));
-          if (!rows.length) return {};
-
-          const totals = {};
-          rows.forEach((tr) => {
-            const rawTxt = normDigits(tr.innerText || "").trim();
-            if (!rawTxt) return;
-
-            const cleanedForNums = rawTxt
-              .replace(/\b(edit|delete|تعديل|حذف)\b/gi, " ")
-              .replace(/\b(20\d{2}[-/]\d{1,2}[-/]\d{1,2})\b/g, " ");
-
-            const numMatches = cleanedForNums.match(/([0-9]{1,3}(?:,[0-9]{3})*\.[0-9]{1,2}|[0-9]+(?:\.[0-9]{1,2})?)/g) || [];
-            const nums = numMatches.map((m) => parseNum(m)).filter((n) => n !== null && n > 0 && n < 10000000);
-            if (!nums.length) return;
-
-            const amt = nums[0];
-
-            let catName = "";
-            const cells = Array.prototype.slice.call(tr.querySelectorAll("td, span, button, div"));
-            for (let c = 0; c < cells.length; c++) {
-              const cTxt = normDigits(cells[c].innerText || "").trim();
-              if (!cTxt || cTxt.length > 35) continue;
-              if (/^(edit|delete|تعديل|حذف|—|-|\+|SAR|ر\.س)$/i.test(cTxt)) continue;
-              const matchedKnown = knownCats.find((kc) => cTxt.toLowerCase() === kc.toLowerCase());
-              if (matchedKnown) {
-                catName = matchedKnown;
-                break;
-              }
-            }
-
-            if (!catName) {
-              const matchedKnownInRow = knownCats.find((kc) => rawTxt.toLowerCase().indexOf(kc.toLowerCase()) !== -1);
-              if (matchedKnownInRow) catName = matchedKnownInRow;
-            }
-
-            if (!catName) return;
-            totals[catName] = (totals[catName] || 0) + amt;
-          });
-
-          return totals;
+          const raw = localStorage.getItem(MEMORY_KEY) || localStorage.getItem(LEGACY_V20_KEY);
+          if (!raw) return defaultMemory();
+          const parsed = JSON.parse(raw);
+          return { ...defaultMemory(), ...(parsed || {}) };
         } catch (_) {
-          return {};
+          return defaultMemory();
         }
       };
 
-      const readVisibleTableTopCategory = () => {
-        const totals = readVisibleTableTotals();
-        const list = Object.keys(totals)
-          .map((k) => ({ name: k, amount: totals[k] }))
-          .sort((a, b) => b.amount - a.amount);
-        return list.length > 0 ? list[0] : null;
-      };
-
-      const readCategoryChartMap = () => {
-        const map = {};
+      const saveMemory = (mem) => {
         try {
-          const canvas = document.getElementById("categoryChart");
-          if (canvas && window.Chart) {
-            let chartInst = null;
-            if (typeof window.Chart.getChart === "function") {
-              chartInst = window.Chart.getChart(canvas);
+          const trimmed = {
+            ...mem,
+            messages: Array.isArray(mem.messages) ? mem.messages.slice(-50) : [],
+            notes: Array.isArray(mem.notes) ? mem.notes.slice(-25) : []
+          };
+          const serialized = JSON.stringify(trimmed);
+          localStorage.setItem(MEMORY_KEY, serialized);
+          try {
+            const st = getAppState();
+            if (st && typeof st === "object") {
+              st.agentMemory = trimmed;
             }
-            if (!chartInst && window.Chart.instances) {
-              const vals = Object.values(window.Chart.instances);
-              chartInst = vals.find((c) => c && c.canvas === canvas) || null;
+            if (typeof persistState === "function") {
+              persistState();
+            } else if (window.__sf2App && typeof window.__sf2App.persist === "function") {
+              window.__sf2App.persist();
             }
-            if (chartInst && chartInst.data && Array.isArray(chartInst.data.labels) && Array.isArray(chartInst.data.datasets) && chartInst.data.datasets[0]) {
-              const labels = chartInst.data.labels;
-              const dataArr = chartInst.data.datasets[0].data || [];
-              for (let i = 0; i < labels.length; i++) {
-                const lbl = String(labels[i] || "").trim();
-                const val = Number(normDigits(dataArr[i] || 0).replace(/,/g, ""));
-                if (!lbl || !isFinite(val) || val <= 0) continue;
-                map[lbl.toLowerCase()] = { name: lbl, amount: val };
-              }
-            }
-          }
+          } catch (_) {}
         } catch (_) {}
-        return map;
       };
 
-      const readCategoryChartTop = () => {
-        const map = readCategoryChartMap();
-        const list = Object.keys(map).map((k) => map[k]).sort((a, b) => b.amount - a.amount);
-        return list.length > 0 ? list[0] : null;
+      let memory = loadMemory();
+
+      // قراءة مقارنات الواجهة إن وجدت
+      const readDomComparison = (currId, prevId, diffId, badgeId) => {
+        const currEl = document.getElementById(currId);
+        const prevEl = document.getElementById(prevId);
+        const diffEl = document.getElementById(diffId);
+        const badgeEl = document.getElementById(badgeId);
+        const currRaw = currEl ? (currEl.innerText || currEl.textContent || "").trim() : "";
+        const prevRaw = prevEl ? (prevEl.innerText || prevEl.textContent || "").trim() : "";
+        const diffRaw = diffEl ? (diffEl.innerText || diffEl.textContent || "").trim() : "";
+        const badgeRaw = badgeEl ? (badgeEl.innerText || badgeEl.textContent || "").trim() : "";
+        const currNum = parseNum(currRaw);
+        const prevNum = parseNum(prevRaw);
+        return {
+          hasData: currNum !== null || prevNum !== null || Boolean(currRaw) || Boolean(prevRaw),
+          currNum,
+          prevNum,
+          diffText: diffRaw,
+          badgeText: badgeRaw
+        };
       };
 
-      const detectSpecificCategory = (q) => {
-        const cleanQ = normDigits(String(q || "")).toLowerCase();
-        for (let i = 0; i < knownCats.length; i++) {
-          const kc = knownCats[i];
-          const kLower = kc.toLowerCase();
-          if (cleanQ.indexOf(kLower) !== -1) {
-            return kc === "Utilities" ? "Utilites" : kc;
+      // قراءة وتحليل شامل لبيانات التطبيق الحقيقية
+      const getFinancialSnapshot = () => {
+        const st = getAppState() || {};
+        const now = new Date();
+        const yyyy = now.getFullYear();
+        const mm = String(now.getMonth() + 1).padStart(2, "0");
+        const todayIso = `${yyyy}-${mm}-${String(now.getDate()).padStart(2, "0")}`;
+        const monthPrefix = `${yyyy}-${mm}`;
+        const daysInMonth = new Date(yyyy, now.getMonth() + 1, 0).getDate();
+        const dayOfMonth = now.getDate();
+        const daysLeftInMonth = Math.max(1, daysInMonth - dayOfMonth + 1);
+
+        const prevMonthDate = new Date(yyyy, now.getMonth() - 1, 1);
+        const prevMonthPrefix = `${prevMonthDate.getFullYear()}-${String(prevMonthDate.getMonth() + 1).padStart(2, "0")}`;
+
+        const currWeekStart = new Date(yyyy, now.getMonth(), now.getDate() - 6);
+        const prevWeekStart = new Date(yyyy, now.getMonth(), now.getDate() - 13);
+        const prevWeekEnd = new Date(yyyy, now.getMonth(), now.getDate() - 7);
+        const toIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        const currWeekStartIso = toIso(currWeekStart);
+        const prevWeekStartIso = toIso(prevWeekStart);
+        const prevWeekEndIso = toIso(prevWeekEnd);
+
+        const categories = Array.isArray(st.categories) ? st.categories : [];
+        const catMap = {};
+        categories.forEach((c) => {
+          if (c && c.id) catMap[String(c.id)] = String(c.name || c.id);
+        });
+
+        const expenses = Array.isArray(st.expenses) ? st.expenses : [];
+        let thisMonthTotal = 0;
+        let prevMonthTotal = 0;
+        let thisWeekTotal = 0;
+        let prevWeekTotal = 0;
+        const monthByCat = {};
+        const weekByCat = {};
+
+        expenses.forEach((e) => {
+          if (!e) return;
+          const amt = Math.abs(Number(e.amount) || 0);
+          if (!(amt > 0)) return;
+          const d = String(e.date || "");
+          const catName = catMap[String(e.categoryId)] || String(e.categoryName || e.category || "Other");
+
+          if (d.startsWith(monthPrefix)) {
+            thisMonthTotal += amt;
+            monthByCat[catName] = (monthByCat[catName] || 0) + amt;
+          } else if (d.startsWith(prevMonthPrefix)) {
+            prevMonthTotal += amt;
           }
-        }
-        return null;
-      };
 
-      const buildSpecificCategoryReply = (catName, ar, preferWeek) => {
-        const lower = String(catName || "").toLowerCase();
-        const tableTotals = readVisibleTableTotals();
-        const chartMap = readCategoryChartMap();
-
-        let tableVal = null;
-        Object.keys(tableTotals).forEach((k) => {
-          if (k.toLowerCase() === lower || (lower === "utilites" && k.toLowerCase() === "utilities")) {
-            tableVal = tableTotals[k];
+          if (d >= currWeekStartIso && d <= todayIso) {
+            thisWeekTotal += amt;
+            weekByCat[catName] = (weekByCat[catName] || 0) + amt;
+          } else if (d >= prevWeekStartIso && d <= prevWeekEndIso) {
+            prevWeekTotal += amt;
           }
         });
 
-        const chartEntry = chartMap[lower] || (lower === "utilites" ? chartMap["utilities"] : null);
+        const sortCatObj = (obj) =>
+          Object.keys(obj)
+            .map((name) => ({ name, amount: Number(obj[name].toFixed(2)) }))
+            .sort((a, b) => b.amount - a.amount);
 
-        if (preferWeek && tableVal !== null) {
-          return ar
-            ? "📌 الصرف في فئة **" + catName + "** حسب جدول المعاملات المعروض حالياً: **" + fmtMoney(tableVal) + "**"
-            : "📌 Spending in **" + catName + "** from the visible transactions table: **" + fmtMoney(tableVal) + "**";
-        }
+        const topMonthCats = sortCatObj(monthByCat);
+        const topWeekCats = sortCatObj(weekByCat);
 
-        if (chartEntry) {
-          let extra = "";
-          if (tableVal !== null) {
-            extra = ar
-              ? "\n• في الجدول المعروض حالياً: **" + fmtMoney(tableVal) + "**"
-              : "\n• In currently visible table: **" + fmtMoney(tableVal) + "**";
-          }
-          return ar
-            ? "📌 الصرف في فئة **" + chartEntry.name + "** (الشهر المحدد): **" + fmtMoney(chartEntry.amount) + "**" + extra
-            : "📌 Spending in **" + chartEntry.name + "** (Selected Month): **" + fmtMoney(chartEntry.amount) + "**" + extra;
-        }
+        const detectedLimit =
+          Number(st.monthlyExpenseLimit) ||
+          Number(st.expenseLimit) ||
+          Number(st.monthlyLimit) ||
+          Number(memory.monthlyExpenseLimit) ||
+          0;
 
-        if (tableVal !== null) {
-          return ar
-            ? "📌 الصرف في فئة **" + catName + "** حسب جدول المعاملات المعروض حالياً: **" + fmtMoney(tableVal) + "**"
-            : "📌 Spending in **" + catName + "** from the visible table: **" + fmtMoney(tableVal) + "**";
-        }
+        const walletBalance = Number(st.walletBalance) || 0;
+        const savingsBalance = Number(st.savingsBalance) || 0;
+        const loans = Array.isArray(st.loans) ? st.loans : [];
+        let loansTotal = 0;
+        let loansPaid = 0;
+        loans.forEach((ln) => {
+          const t = Number(ln.totalAmount) || 0;
+          const p = Math.min(t, Math.max(0, Number(ln.paidAmount) || 0));
+          loansTotal += t;
+          loansPaid += p;
+        });
 
-        return ar
-          ? "لا يوجد صرف مسجل لفئة **" + catName + "** في البيانات الظاهرة حالياً."
-          : "No spending recorded for **" + catName + "** in the currently visible data.";
-      };
+        const dailyAvgThisMonth = dayOfMonth > 0 ? thisMonthTotal / dayOfMonth : 0;
+        const projectedMonthEnd = dailyAvgThisMonth * daysInMonth;
 
-      const parseGoal = (q) => {
-        const m = q.match(/(\d+(?:[.,]\d+)?)\s*(الف|ألف|الاف|آلاف|k)?/i);
-        if (!m) return null;
-        let val = Number(String(m[1]).replace(/,/g, ""));
-        if (!isFinite(val)) return null;
-        if (m[2] && ["الف", "ألف", "الاف", "آلاف", "k"].indexOf(String(m[2]).toLowerCase()) !== -1) {
-          val = val * 1000;
-        }
-        return val;
-      };
-
-      const parseMonths = (q) => {
-        const clamp = (x) => {
-          const n = Number(x);
-          if (!isFinite(n) || n <= 0) return null;
-          return Math.min(60, Math.max(1, Math.round(n)));
+        return {
+          todayIso,
+          daysInMonth,
+          dayOfMonth,
+          daysLeftInMonth,
+          walletBalance,
+          savingsBalance,
+          thisMonthTotal: Number(thisMonthTotal.toFixed(2)),
+          prevMonthTotal: Number(prevMonthTotal.toFixed(2)),
+          thisWeekTotal: Number(thisWeekTotal.toFixed(2)),
+          prevWeekTotal: Number(prevWeekTotal.toFixed(2)),
+          dailyAvgThisMonth: Number(dailyAvgThisMonth.toFixed(2)),
+          projectedMonthEnd: Number(projectedMonthEnd.toFixed(2)),
+          topMonthCats,
+          topWeekCats,
+          categories,
+          expenseLimit: detectedLimit,
+          savingsGoal: Number(memory.monthlySavingsGoal) || 0,
+          loansTotal: Number(loansTotal.toFixed(2)),
+          loansPaid: Number(loansPaid.toFixed(2)),
+          loansRemaining: Number(Math.max(0, loansTotal - loansPaid).toFixed(2)),
+          domMonthCmp: readDomComparison("momCurrentVal", "momPrevVal", "momDiffText", "momBadge"),
+          domWeekCmp: readDomComparison("wowCurrentVal", "wowPrevVal", "wowDiffText", "wowBadge")
         };
-
-        if (q.indexOf("خمس سنوات") !== -1 || q.indexOf("خمس سنين") !== -1 || q.indexOf("5 سنوات") !== -1 || q.indexOf("5 سنين") !== -1 || q.indexOf("5 years") !== -1) return 60;
-        if (q.indexOf("اربع سنوات") !== -1 || q.indexOf("أربع سنوات") !== -1 || q.indexOf("اربع سنين") !== -1 || q.indexOf("أربع سنين") !== -1 || q.indexOf("4 سنوات") !== -1 || q.indexOf("4 years") !== -1) return 48;
-        if (q.indexOf("ثلاث سنوات") !== -1 || q.indexOf("ثلاث سنين") !== -1 || q.indexOf("3 سنوات") !== -1 || q.indexOf("3 سنين") !== -1 || q.indexOf("3 years") !== -1) return 36;
-        if (q.indexOf("سنتين") !== -1 || q.indexOf("سنتان") !== -1 || q.indexOf("two years") !== -1 || q.indexOf("2 years") !== -1 || q.indexOf("2 year") !== -1) return 24;
-
-        const ym = q.match(/(\d+)\s*(سنه|سنة|سنوات|سنين|year|years)/);
-        if (ym) return clamp(Number(ym[1]) * 12);
-        if (q.indexOf("سنه") !== -1 || q.indexOf("سنة") !== -1 || q.indexOf("year") !== -1) return 12;
-
-        if (q.indexOf("شهرين") !== -1 || q.indexOf("شهران") !== -1 || q.indexOf("two months") !== -1) return 2;
-        const mm = q.match(/(\d+)\s*(شهر|اشهر|أشهر|شهور|month|months)/);
-        if (mm) return clamp(Number(mm[1]));
-
-        return null;
       };
 
-      const buildMonthTopSpendReply = (ar) => {
-        const top = readCategoryChartTop();
-        if (!top) {
-          return ar
-            ? "لم يتم العثور على بيانات قائمة «الإنفاق حسب الفئة (الشهر المحدد)» حالياً."
-            : "Spending by category data for the selected month was not found right now.";
-        }
-        return ar
-          ? "📌 أكثر فئة صرف في قائمة «الإنفاق حسب الفئة (الشهر المحدد)»: **" + top.name + "**\n• مقدار الصرف في هذا العنصر: **" + fmtMoney(top.amount) + "**"
-          : "📌 Top category in Spending by Category (Selected Month): **" + top.name + "**\n• Amount spent on this item: **" + fmtMoney(top.amount) + "**";
-      };
-
-      const buildWeekTopSpendReply = (ar) => {
-        const tableTop = readVisibleTableTopCategory();
-        if (tableTop) {
-          return ar
-            ? "📅 أكثر ما تم الصرف فيه حسب جدول المعاملات المعروض حالياً: **" + tableTop.name + "**\n• مقدار الصرف في هذا العنصر: **" + fmtMoney(tableTop.amount) + "**"
-            : "📅 Highest spending item in the visible transactions table: **" + tableTop.name + "**\n• Amount spent on this item: **" + fmtMoney(tableTop.amount) + "**";
-        }
-
-        const wk = readWeekComparison();
-        if (wk.hasData && wk.currNum !== null) {
-          return ar
-            ? "📅 اختر «نطاق الأسبوع المحدد» في جدول المعاملات لعرض الفئات الأسبوعية؛ وإجمالي الأسبوع المحدد حالياً هو: **" + fmtMoney(wk.currNum) + "**."
-            : "📅 Select «Selected Week Range» in the transactions table to inspect weekly items; selected week total is **" + fmtMoney(wk.currNum) + "** (SAR).";
-        }
-        return ar
-          ? "لا توجد بيانات أسبوعية ظاهرة في جدول المعاملات حالياً."
-          : "No weekly rows are visible in the transactions table right now.";
-      };
-
-      const buildDayTopSpendReply = (ar) => {
-        const tableTop = readVisibleTableTopCategory();
-        if (tableTop) {
-          return ar
-            ? "🕒 أكثر عنصر صرف في الجدول المعروض حالياً: **" + tableTop.name + "**\n• مقدار الصرف في هذا العنصر: **" + fmtMoney(tableTop.amount) + "**"
-            : "🕒 Top item in the currently visible table: **" + tableTop.name + "**\n• Amount spent on this item: **" + fmtMoney(tableTop.amount) + "**";
-        }
-        return ar
-          ? "🕒 لا توجد بيانات تفصيلية لليوم ظاهرة في جدول المعاملات حالياً."
-          : "🕒 No daily transaction details are visible in the table right now.";
-      };
-
-      const buildMonthComparisonReply = (ar) => {
-        const mom = readMomComparison();
-        if (!mom.hasData) {
-          return ar
-            ? "بيانات مقارنة هذا الشهر مع الشهر السابق غير ظاهرة حالياً؛ تأكد من تسجيل الدخول وتحميل البطاقة الشهرية."
-            : "Current vs. previous month comparison values are not visible yet.";
-        }
-
-        const currDisplay = mom.currNum !== null ? fmtMoney(mom.currNum) : mom.currText;
-        const prevDisplay = mom.prevNum !== null ? fmtMoney(mom.prevNum) : mom.prevText;
-
-        let diffLine = "";
-        if (mom.currNum !== null && mom.prevNum !== null) {
-          const diff = mom.currNum - mom.prevNum;
-          if (diff > 0) {
-            diffLine = "\n• الفرق: زيادة **" + fmtMoney(diff) + "** (هذا الشهر أعلى من الشهر السابق)";
-          } else if (diff < 0) {
-            diffLine = "\n• الفرق: انخفاض **" + fmtMoney(Math.abs(diff)) + "** (هذا الشهر أقل من الشهر السابق)";
-          } else {
-            diffLine = "\n• الفرق: متساوٍ (**" + fmtMoney(0) + "**)";
-          }
-          if (mom.badgeText) {
-            diffLine += " (" + mom.badgeText + ")";
-          }
-        } else if (mom.diffText) {
-          diffLine = "\n• الفرق: **" + mom.diffText + "**";
-        }
-
-        return ar
-          ? "📊 مقارنة هذا الشهر مع الشهر السابق:\n• هذا الشهر: **" + currDisplay + "**\n• الشهر السابق: **" + prevDisplay + "**" + diffLine
-          : "📊 Current Month vs. Previous Month:\n• Current Month: **" + currDisplay + "**\n• Previous Month: **" + prevDisplay + "**" + diffLine;
-      };
-
-      const buildWeekComparisonReply = (ar) => {
-        const wk = readWeekComparison();
-        if (!wk.hasData) {
-          return ar
-            ? "بيانات مقارنة هذا الأسبوع مع الأسبوع السابق غير ظاهرة حالياً في الواجهة."
-            : "Current vs. previous week comparison values are not visible right now.";
-        }
-
-        const currDisplay = wk.currNum !== null ? fmtMoney(wk.currNum) : wk.currText;
-        const prevDisplay = wk.prevNum !== null ? fmtMoney(wk.prevNum) : wk.prevText;
-
-        let diffLine = "";
-        if (wk.currNum !== null && wk.prevNum !== null) {
-          const diff = wk.currNum - wk.prevNum;
-          if (diff > 0) {
-            diffLine = "\n• الفرق: زيادة **" + fmtMoney(diff) + "** (هذا الأسبوع أعلى)";
-          } else if (diff < 0) {
-            diffLine = "\n• الفرق: انخفاض **" + fmtMoney(Math.abs(diff)) + "** (هذا الأسبوع أقل)";
-          } else {
-            diffLine = "\n• الفرق: متساوٍ (**" + fmtMoney(0) + "**)";
-          }
-          if (wk.badgeText) {
-            diffLine += " (" + wk.badgeText + ")";
-          }
-        } else if (wk.diffText) {
-          diffLine = "\n• الفرق: **" + wk.diffText + "**";
-        }
-
-        return ar
-          ? "📅 مقارنة هذا الأسبوع مع الأسبوع السابق:\n• هذا الأسبوع: **" + currDisplay + "**\n• الفترة السابقة (٧ أيام): **" + prevDisplay + "**" + diffLine
-          : "📅 Current Week vs. Previous 7 Days:\n• Current Week: **" + currDisplay + "**\n• Previous 7 Days: **" + prevDisplay + "**" + diffLine;
-      };
-
-      const reply = (rawQ) => {
-        const q = normDigits(String(rawQ || "").trim().toLowerCase());
-        const ar = isAr();
-
-        const isWeekScope = q.indexOf("أسبوع") !== -1 || q.indexOf("اسبوع") !== -1 || q.indexOf("week") !== -1;
-        const isDayScope = q.indexOf("يوم") !== -1 || q.indexOf("اليوم") !== -1 || q.indexOf("day") !== -1 || q.indexOf("today") !== -1;
-        const isMonthScope = q.indexOf("شهر") !== -1 || q.indexOf("month") !== -1;
-        const isCompareIntent = q.indexOf("مقارن") !== -1 || q.indexOf("مع") !== -1 || q.indexOf("السابق") !== -1 || q.indexOf("الماضي") !== -1 || q.indexOf("compare") !== -1;
-        const isTopIntent = q.indexOf("أكثر") !== -1 || q.indexOf("اكثر") !== -1 || q.indexOf("top") !== -1 || q.indexOf("وش صرفت") !== -1;
-
-        const specificCat = detectSpecificCategory(q);
-        if (specificCat && !isTopIntent) {
-          return buildSpecificCategoryReply(specificCat, ar, isWeekScope && !isMonthScope);
-        }
-
-        if (isCompareIntent && isWeekScope && !isMonthScope) {
-          return buildWeekComparisonReply(ar);
-        }
-
-        if (isCompareIntent && isMonthScope && !isWeekScope) {
-          return buildMonthComparisonReply(ar);
-        }
-
-        if (isTopIntent || q.indexOf("صرفت") !== -1 || q.indexOf("عنصر") !== -1 || q.indexOf("فئة") !== -1) {
-          if (isWeekScope && !isMonthScope) {
-            return buildWeekTopSpendReply(ar);
-          }
-          if (isDayScope && !isMonthScope && !isWeekScope) {
-            return buildDayTopSpendReply(ar);
-          }
-          return buildMonthTopSpendReply(ar);
-        }
-
-        if (isWeekScope && !isMonthScope) {
-          return buildWeekComparisonReply(ar);
-        }
-
-        if (isMonthScope && !isWeekScope) {
-          return buildMonthComparisonReply(ar);
-        }
-
-        const goalVal = parseGoal(q);
-        const monthsVal = parseMonths(q);
-
-        if (goalVal || monthsVal || q.indexOf("فترات") !== -1 || q.indexOf("مدة") !== -1 || q.indexOf("سنوات") !== -1 || q.indexOf("شهور") !== -1) {
-          if (!goalVal) {
-            const mNote = monthsVal ? " (المدة: **" + monthsVal + " شهر**)" : "";
-            return ar
-              ? "يرجى تحديد المبلغ المطلوب" + mNote + "؛ مثال: «هدف ٢٠٠ ألف لمدة سنتين»."
-              : "Please enter a target amount, e.g. «goal 200000 in 2 years».";
-          }
-
-          if (monthsVal && monthsVal > 0) {
-            const perMonth = goalVal / monthsVal;
-            const perWeek = perMonth / 4.33;
-            return ar
-              ? "🎯 لهدف **" + fmtMoney(goalVal) + "** خلال **" + monthsVal + " شهر**:\n• المطلوب شهرياً: **" + fmtMoney(perMonth) + "**\n• أسبوعياً تقريباً: **" + fmtMoney(perWeek) + "**"
-              : "🎯 For **" + fmtMoney(goalVal) + "** in **" + monthsVal + " months**:\n• Monthly: **" + fmtMoney(perMonth) + "**\n• Weekly: **" + fmtMoney(perWeek) + "**";
-          }
-
-          const periods = [
-            { arLabel: "شهر واحد", enLabel: "1 month", m: 1 },
-            { arLabel: "٣ شهور", enLabel: "3 months", m: 3 },
-            { arLabel: "٦ شهور", enLabel: "6 months", m: 6 },
-            { arLabel: "سنة (١٢ شهر)", enLabel: "1 year", m: 12 },
-            { arLabel: "سنتين (٢٤ شهر)", enLabel: "2 years", m: 24 },
-            { arLabel: "٣ سنوات (٣٦ شهر)", enLabel: "3 years", m: 36 },
-            { arLabel: "٥ سنوات (٦٠ شهر)", enLabel: "5 years", m: 60 }
-          ];
-
-          const listLines = periods.map((p) => {
-            const pm = goalVal / p.m;
-            return ar ? "• " + p.arLabel + ": **" + fmtMoney(pm) + "**/شهر" : "• " + p.enLabel + ": **" + fmtMoney(pm) + "**/mo";
-          });
-
-          return ar
-            ? "🎯 توزيع هدف **" + fmtMoney(goalVal) + "** على فترات مختلفة:\n" + listLines.join("\n")
-            : "🎯 Target **" + fmtMoney(goalVal) + "** across periods:\n" + listLines.join("\n");
-        }
-
-        return ar
-          ? "يمكنك السؤال عن:\n• «هذا الأسبوع مع الأسبوع السابق»\n• «هذا الشهر مع الشهر السابق»\n• «وش صرفت أكثر شي خلال الشهر أو الأسبوع»\n• أو اسم فئة مثل: «كم صرفت في restaurant» أو «car wash»."
-          : "You can ask about:\n• «This week vs previous week»\n• «This month vs previous month»\n• «Highest spending item this month or week»\n• Or a category like «restaurant» or «car wash».";
-      };
-
-      const addMsg = (txt, isUser) => {
+      const renderMsgBubble = (msgObj) => {
         const msgs = document.getElementById("sf2Messages");
         if (!msgs) return;
+        const isUser = msgObj.role === "user";
+        const isAlert = msgObj.role === "alert";
+
         const el = document.createElement("div");
-        el.style.cssText = isUser
-          ? "align-self:flex-end;background:#c2410c;color:#fff;padding:8px 11px;border-radius:14px 14px 4px 14px;max-width:85%;white-space:pre-line;"
-          : "align-self:flex-start;background:#f3f4f6;color:#111827;padding:8px 11px;border-radius:14px 14px 14px 4px;max-width:90%;white-space:pre-line;";
-        el.innerHTML = String(txt).replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+        if (isUser) {
+          el.style.cssText =
+            "align-self:flex-end;background:var(--accent,#c2410c);color:#fff;padding:8px 11px;border-radius:14px 14px 4px 14px;max-width:86%;white-space:pre-line;";
+        } else if (isAlert) {
+          el.style.cssText =
+            "align-self:flex-start;background:#fef2f2;color:#7f1d1d;border:1px solid #fecaca;padding:9px 11px;border-radius:14px 14px 14px 4px;max-width:94%;white-space:pre-line;";
+        } else {
+          el.style.cssText =
+            "align-self:flex-start;background:var(--bg-subtle,#f3f4f6);color:var(--text-primary,#111827);border:1px solid var(--border-color,#e5e7eb);padding:8px 11px;border-radius:14px 14px 14px 4px;max-width:92%;white-space:pre-line;";
+        }
+        el.innerHTML = String(msgObj.text || "").replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
         msgs.appendChild(el);
         msgs.scrollTop = msgs.scrollHeight;
       };
 
-      const sendMsg = (txt) => {
+      const pushMessage = (role, text, persist = true) => {
+        const msgObj = { role, text, ts: Date.now() };
+        renderMsgBubble(msgObj);
+        if (persist) {
+          memory.messages.push(msgObj);
+          saveMemory(memory);
+        }
+      };
+
+      const parseAmountFromText = (q) => {
+        const m = normDigits(q).match(/(\d+(?:[.,]\d+)?)\s*(الف|ألف|الاف|آلاف|k)?/i);
+        if (!m) return null;
+        let val = Number(String(m[1]).replace(/,/g, ""));
+        if (!Number.isFinite(val) || val <= 0) return null;
+        if (m[2] && ["الف", "ألف", "الاف", "آلاف", "k"].includes(String(m[2]).toLowerCase())) {
+          val *= 1000;
+        }
+        return val;
+      };
+
+      const parseMonthsFromText = (q) => {
+        const clamp = (x) => {
+          const n = Number(x);
+          if (!Number.isFinite(n) || n <= 0) return null;
+          return Math.min(120, Math.max(1, Math.round(n)));
+        };
+        if (/خمس\s*سن(وات|ين)|5\s*years?/i.test(q)) return 60;
+        if (/اربع\s*سن(وات|ين)|أربع\s*سن(وات|ين)|4\s*years?/i.test(q)) return 48;
+        if (/ثلاث\s*سن(وات|ين)|3\s*years?/i.test(q)) return 36;
+        if (/سنت(ين|ان)|2\s*years?/i.test(q)) return 24;
+        const ym = normDigits(q).match(/(\d+)\s*(سنه|سنة|سنوات|سنين|years?)/i);
+        if (ym) return clamp(Number(ym[1]) * 12);
+        if (/\b(سنه|سنة|year)\b/i.test(q)) return 12;
+        if (/شهرين|شهران|two\s*months/i.test(q)) return 2;
+        const mm = normDigits(q).match(/(\d+)\s*(شهر|اشهر|أشهر|شهور|months?)/i);
+        if (mm) return clamp(Number(mm[1]));
+        return null;
+      };
+
+      // التقاط ملاحظات أو قرارات لحفظها في الذاكرة الدائمة
+      const captureMemoryNoteIfPresent = (rawText, qLower) => {
+        const ar = isAr();
+        const notePrefixes = ["تذكر", "تذكّر", "احفظ", "سجل ملاحظة", "ملاحظة", "قررت", "اتفقنا", "remember", "note that", "keep in mind"];
+        const matchedPrefix = notePrefixes.find((p) => qLower.startsWith(p));
+        if (!matchedPrefix) return null;
+
+        const cleanedNote = String(rawText).trim();
+        if (cleanedNote.length < 4) return null;
+
+        if (!Array.isArray(memory.notes)) memory.notes = [];
+        memory.notes.push({ text: cleanedNote, date: new Date().toISOString().slice(0, 10) });
+        saveMemory(memory);
+
+        return ar
+          ? `🧠 حفظت هذه النقطة في ذاكرتي الدائمة:\n«${cleanedNote}»\nوسآخذها في الاعتبار في تحليلاتي واقتراحاتي القادمة.`
+          : `🧠 Saved to my persistent memory:\n"${cleanedNote}"\nI will keep this in mind for future analysis and advice.`;
+      };
+
+      const buildMonthComparisonReply = (snap, ar) => {
+        const curr = snap.thisMonthTotal;
+        const prev = snap.prevMonthTotal;
+        const diff = Number((curr - prev).toFixed(2));
+        const pct = prev > 0 ? ((diff / prev) * 100).toFixed(1) : curr > 0 ? "100.0" : "0.0";
+
+        let diffLine = "";
+        if (diff > 0) {
+          diffLine = ar
+            ? `\n• الفرق: زيادة **${fmtMoney(diff)}** (+${pct}%) عن الشهر السابق`
+            : `\n• Difference: **+${fmtMoney(diff)}** (+${pct}%) vs. previous month`;
+        } else if (diff < 0) {
+          diffLine = ar
+            ? `\n• الفرق: انخفاض **${fmtMoney(Math.abs(diff))}** (${pct}%) عن الشهر السابق`
+            : `\n• Difference: **-${fmtMoney(Math.abs(diff))}** (${pct}%) vs. previous month`;
+        } else {
+          diffLine = ar ? `\n• الفرق: متساوٍ (**${fmtMoney(0)}**)` : `\n• Difference: **${fmtMoney(0)}**`;
+        }
+
+        return ar
+          ? `📊 **مقارنة هذا الشهر مع الشهر السابق:**\n• هذا الشهر: **${fmtMoney(curr)}**\n• الشهر السابق: **${fmtMoney(prev)}**${diffLine}`
+          : `📊 **Current Month vs. Previous Month:**\n• Current Month: **${fmtMoney(curr)}**\n• Previous Month: **${fmtMoney(prev)}**${diffLine}`;
+      };
+
+      const buildWeekComparisonReply = (snap, ar) => {
+        const curr = snap.thisWeekTotal;
+        const prev = snap.prevWeekTotal;
+        const diff = Number((curr - prev).toFixed(2));
+        const pct = prev > 0 ? ((diff / prev) * 100).toFixed(1) : curr > 0 ? "100.0" : "0.0";
+
+        let diffLine = "";
+        if (diff > 0) {
+          diffLine = ar
+            ? `\n• الفرق: زيادة **${fmtMoney(diff)}** (+${pct}%) عن الأسبوع السابق`
+            : `\n• Difference: **+${fmtMoney(diff)}** (+${pct}%) vs. previous week`;
+        } else if (diff < 0) {
+          diffLine = ar
+            ? `\n• الفرق: انخفاض **${fmtMoney(Math.abs(diff))}** (${pct}%) عن الأسبوع السابق`
+            : `\n• Difference: **-${fmtMoney(Math.abs(diff))}** (${pct}%) vs. previous week`;
+        } else {
+          diffLine = ar ? `\n• الفرق: متساوٍ (**${fmtMoney(0)}**)` : `\n• Difference: **${fmtMoney(0)}**`;
+        }
+
+        return ar
+          ? `📅 **مقارنة آخر ٧ أيام مع الـ ٧ أيام السابقة:**\n• آخر ٧ أيام: **${fmtMoney(curr)}**\n• الفترة السابقة (٧ أيام): **${fmtMoney(prev)}**${diffLine}`
+          : `📅 **Last 7 Days vs. Previous 7 Days:**\n• Last 7 Days: **${fmtMoney(curr)}**\n• Previous 7 Days: **${fmtMoney(prev)}**${diffLine}`;
+      };
+
+      // محرك التحليل والتخطيط المالي المتكامل
+      const generateLocalAgentReply = (rawQ) => {
+        const ar = isAr();
+        const q = normDigits(String(rawQ || "").trim()).toLowerCase();
+        const snap = getFinancialSnapshot();
+
+        // 0) حفظ ملاحظة في الذاكرة إذا طلب المستخدم تذكرها
+        const savedNoteReply = captureMemoryNoteIfPresent(rawQ, q);
+        if (savedNoteReply) return savedNoteReply;
+
+        // عرض ما يتذكره المساعد
+        if (q.includes("وش تتذكر") || q.includes("ماذا تتذكر") || q.includes("ذاكرت") || q.includes("what do you remember")) {
+          const notesList = Array.isArray(memory.notes) && memory.notes.length
+            ? memory.notes.map((n, i) => `${i + 1}. ${n.text} (${n.date || ""})`).join("\n")
+            : (ar ? "• لا توجد ملاحظات نصية محفوظة بعد." : "• No saved text notes yet.");
+          return ar
+            ? `🧠 **ملخص ما أتذكره عنك:**\n• الحد الشهري للمصروفات: **${snap.expenseLimit > 0 ? fmtMoney(snap.expenseLimit) : "غير محدد"}**\n• هدف التوفير الشهري: **${snap.savingsGoal > 0 ? fmtMoney(snap.savingsGoal) : "غير محدد"}**\n• **ملاحظات وقرارات محفوظة:**\n${notesList}`
+            : `🧠 **Memory Summary:**\n• Monthly Limit: **${snap.expenseLimit > 0 ? fmtMoney(snap.expenseLimit) : "Not set"}**\n• Savings Goal: **${snap.savingsGoal > 0 ? fmtMoney(snap.savingsGoal) : "Not set"}**\n• **Saved Notes:**\n${notesList}`;
+        }
+
+        // 1) تحديث الحد الشهري أو هدف التوفير من داخل المحادثة
+        if (
+          (q.includes("حد") || q.includes("سقف") || q.includes("limit")) &&
+          (q.includes("اجعل") || q.includes("خلي") || q.includes("حدد") || q.includes("set") || parseAmountFromText(q))
+        ) {
+          const val = parseAmountFromText(q);
+          if (val && val > 0) {
+            memory.monthlyExpenseLimit = val;
+            memory.lastAlertFingerprint = "";
+            saveMemory(memory);
+            const inp = document.getElementById("sf2LimitInput");
+            if (inp) inp.value = String(val);
+            setTimeout(() => runProactiveCheck(true), 120);
+            return ar
+              ? `✅ تم حفظ **حد المصروفات الشهري: ${fmtMoney(val)}** في ذاكرتي.\nسأراقب مصروفاتك تلقائياً وأنبهك فوراً إذا اقتربت منه أو تجاوزته.`
+              : `✅ Saved **Monthly Expense Limit: ${fmtMoney(val)}** to memory.`;
+          }
+        }
+
+        if (
+          (q.includes("هدف") || q.includes("اوفر") || q.includes("أوفر") || q.includes("توفير") || q.includes("save") || q.includes("goal")) &&
+          parseAmountFromText(q) &&
+          !q.includes("خطة") &&
+          !q.includes("plan") &&
+          !q.includes("لو")
+        ) {
+          const val = parseAmountFromText(q);
+          if (val && val > 0) {
+            memory.monthlySavingsGoal = val;
+            saveMemory(memory);
+            const inp = document.getElementById("sf2SaveGoalInput");
+            if (inp) inp.value = String(val);
+            const safeDaily = Math.max(0, (snap.walletBalance - val) / snap.daysLeftInMonth);
+            return ar
+              ? `🎯 تم اعتماد **هدف التوفير الشهري: ${fmtMoney(val)}** في ذاكرتي.\n• رصيد محفظتك الحالي: **${fmtMoney(snap.walletBalance)}**\n• لضبط المسار خلال الـ ${snap.daysLeftInMonth} يوماً المتبقية، يُنصح بألا يتجاوز صرفك اليومي **${fmtMoney(safeDaily)}**.`
+              : `🎯 Saved **Monthly Savings Target: ${fmtMoney(val)}**.\n• Keep daily spending under **${fmtMoney(safeDaily)}** for the remaining ${snap.daysLeftInMonth} days.`;
+          }
+        }
+
+        // 2) محاكاة السيناريوهات (What-If)
+        if (q.includes("لو قللت") || q.includes("لو خفضت") || q.includes("لو وفرت") || q.includes("what if")) {
+          const pctMatch = normDigits(q).match(/(\d+)\s*%/);
+          const amtMatch = parseAmountFromText(q);
+          const matchedCat = snap.categories.find((c) => c && c.name && q.includes(String(c.name).toLowerCase()));
+
+          if (pctMatch && matchedCat) {
+            const pct = Number(pctMatch[1]);
+            const catEntry = snap.topMonthCats.find((x) => x.name.toLowerCase() === String(matchedCat.name).toLowerCase());
+            const baseAmt = catEntry ? catEntry.amount : 0;
+            const monthlySave = (baseAmt * pct) / 100;
+            return ar
+              ? `🧪 **محاكاة تقليل فئة ${matchedCat.name} بنسبة ${pct}%:**\n• صرف الفئة هذا الشهر: **${fmtMoney(baseAmt)}**\n• التوفير الشهري المتوقع: **${fmtMoney(monthlySave)}**\n• التوفير السنوي التقديري: **${fmtMoney(monthlySave * 12)}**`
+              : `🧪 **Scenario: Cut ${matchedCat.name} by ${pct}%:**\n• Monthly savings: **${fmtMoney(monthlySave)}** (~**${fmtMoney(monthlySave * 12)}**/year).`;
+          }
+
+          if (amtMatch) {
+            const yearlySave = amtMatch * 12;
+            return ar
+              ? `🧪 **محاكاة ادخار ${fmtMoney(amtMatch)} شهرياً:**\n• خلال 6 أشهر: **${fmtMoney(amtMatch * 6)}**\n• خلال سنة كاملة: **${fmtMoney(yearlySave)}**\n• خلال سنتين: **${fmtMoney(yearlySave * 2)}**`
+              : `🧪 **Scenario: Saving ${fmtMoney(amtMatch)}/month:**\n• 6 months: **${fmtMoney(amtMatch * 6)}** | 1 year: **${fmtMoney(yearlySave)}** | 2 years: **${fmtMoney(yearlySave * 2)}**.`;
+          }
+        }
+
+        // 3) حاسبة هدف مالي بمدة محددة أو فترات متعددة
+        const monthsVal = parseMonthsFromText(q);
+        const goalAmount = parseAmountFromText(q);
+        if ((q.includes("هدف") && goalAmount) || (monthsVal && goalAmount && !q.includes("خطة"))) {
+          if (monthsVal) {
+            const perMonth = goalAmount / monthsVal;
+            const perWeek = perMonth / 4.33;
+            return ar
+              ? `🎯 **خطة الوصول لهدف ${fmtMoney(goalAmount)} خلال ${monthsVal} شهر:**\n• المطلوب شهرياً: **${fmtMoney(perMonth)}**\n• أسبوعياً تقريباً: **${fmtMoney(perWeek)}**`
+              : `🎯 **Target ${fmtMoney(goalAmount)} in ${monthsVal} months:**\n• Monthly: **${fmtMoney(perMonth)}**\n• Weekly: **${fmtMoney(perWeek)}**`;
+          }
+          const periods = [
+            { arLabel: "٣ شهور", enLabel: "3 months", m: 3 },
+            { arLabel: "٦ شهور", enLabel: "6 months", m: 6 },
+            { arLabel: "سنة (١٢ شهر)", enLabel: "1 year", m: 12 },
+            { arLabel: "سنتين (٢٤ شهر)", enLabel: "2 years", m: 24 },
+            { arLabel: "٣ سنوات (٣٦ شهر)", enLabel: "3 years", m: 36 }
+          ];
+          const lines = periods.map((p) =>
+            ar ? `• ${p.arLabel}: **${fmtMoney(goalAmount / p.m)}**/شهر` : `• ${p.enLabel}: **${fmtMoney(goalAmount / p.m)}**/mo`
+          );
+          return ar
+            ? `🎯 **توزيع هدف ${fmtMoney(goalAmount)} على مدد مختلفة:**\n${lines.join("\n")}`
+            : `🎯 **Target ${fmtMoney(goalAmount)} across periods:**\n${lines.join("\n")}`;
+        }
+
+        // 4) مقارنات الأسبوع والشهر
+        const isWeekScope = q.includes("أسبوع") || q.includes("اسبوع") || q.includes("week") || q.includes("7 أيام") || q.includes("٧ أيام");
+        const isMonthScope = q.includes("شهر") || q.includes("month");
+        const isCompareIntent = q.includes("مقارن") || q.includes("مع") || q.includes("السابق") || q.includes("الماضي") || q.includes("compare");
+        const isTopIntent = q.includes("أكثر") || q.includes("اكثر") || q.includes("top") || q.includes("وش صرفت") || q.includes("أعلى");
+
+        if (isCompareIntent && isWeekScope && !isMonthScope) {
+          return buildWeekComparisonReply(snap, ar);
+        }
+        if (isCompareIntent && isMonthScope && !isWeekScope) {
+          return buildMonthComparisonReply(snap, ar);
+        }
+
+        // 5) فئة محددة
+        const matchedCat = snap.categories.find((c) => c && c.name && q.includes(String(c.name).toLowerCase()));
+        if (matchedCat && !isTopIntent) {
+          const mEntry = snap.topMonthCats.find((x) => x.name.toLowerCase() === String(matchedCat.name).toLowerCase());
+          const wEntry = snap.topWeekCats.find((x) => x.name.toLowerCase() === String(matchedCat.name).toLowerCase());
+          return ar
+            ? `📌 **فئة ${matchedCat.name}:**\n• صرف هذا الشهر: **${fmtMoney(mEntry ? mEntry.amount : 0)}**\n• صرف آخر 7 أيام: **${fmtMoney(wEntry ? wEntry.amount : 0)}**`
+            : `📌 **${matchedCat.name}:**\n• This month: **${fmtMoney(mEntry ? mEntry.amount : 0)}**\n• Last 7 days: **${fmtMoney(wEntry ? wEntry.amount : 0)}**`;
+        }
+
+        // 6) أكثر فئة صرفاً
+        if (isTopIntent || q.includes("صرفت") || q.includes("فئة")) {
+          const list = isWeekScope && !isMonthScope ? snap.topWeekCats : snap.topMonthCats;
+          const scopeLabel = isWeekScope && !isMonthScope ? (ar ? "آخر ٧ أيام" : "last 7 days") : (ar ? "هذا الشهر" : "this month");
+          if (!list.length) {
+            return ar ? `لا توجد مصروفات مسجلة في ${scopeLabel} حتى الآن.` : `No expenses recorded for ${scopeLabel}.`;
+          }
+          const top = list[0];
+          const runnerUp = list[1];
+          return ar
+            ? `📌 **أكثر فئة صرفاً خلال ${scopeLabel}:** **${top.name}** بمبلغ **${fmtMoney(top.amount)}**` +
+              (runnerUp ? `\n• تليها: **${runnerUp.name}** (**${fmtMoney(runnerUp.amount)}**)` : "")
+            : `📌 **Top spending category (${scopeLabel}):** **${top.name}** (**${fmtMoney(top.amount)}**)`;
+        }
+
+        // 7) خطة توفير الشهر القادم
+        if (q.includes("خطة") || q.includes("الشهر القادم") || q.includes("الشهر الجاي") || q.includes("توفير") || q.includes("plan") || q.includes("next month")) {
+          const top1 = snap.topMonthCats[0];
+          const top2 = snap.topMonthCats[1];
+          const baseRef = snap.thisMonthTotal > 0 ? snap.projectedMonthEnd : snap.prevMonthTotal;
+          const targetCut = baseRef * 0.20;
+          const suggestedBudget = Math.max(0, baseRef - targetCut);
+          const suggestedDaily = suggestedBudget / 30;
+
+          if (ar) {
+            const lines = [
+              `📋 **خطة التوفير المقترحة للشهر القادم:**`,
+              `• وتيرة الصرف المتوقعة حالياً: **${fmtMoney(baseRef)}** شهرياً (متوسط **${fmtMoney(snap.dailyAvgThisMonth)}**/يوم).`,
+              `• بتقليص 20% من المصروفات المرنة يمكنك توفير **${fmtMoney(targetCut)}** وضبط سقف الشهر القادم عند **${fmtMoney(suggestedBudget)}** (**${fmtMoney(suggestedDaily)}**/يوم).`
+            ];
+            if (top1) {
+              lines.push(`• **أول فرصة للتوفير:** فئة **${top1.name}** (**${fmtMoney(top1.amount)}** هذا الشهر) — خفّضها 25% لتوفر **${fmtMoney(top1.amount * 0.25)}**.`);
+            }
+            if (top2) {
+              lines.push(`• **ثاني فرصة:** فئة **${top2.name}** (**${fmtMoney(top2.amount)}**) — حدد لها ميزانية أسبوعية مسبقة.`);
+            }
+            if (snap.savingsGoal > 0) {
+              lines.push(`• هدفك الشهري المحفوظ: **${fmtMoney(snap.savingsGoal)}**.`);
+            }
+            return lines.join("\n");
+          } else {
+            return `📋 **Next Month Savings Plan:**\n• Projected spend: **${fmtMoney(baseRef)}** (**${fmtMoney(snap.dailyAvgThisMonth)}**/day).\n• 20% trim saves **${fmtMoney(targetCut)}** -> budget **${fmtMoney(suggestedBudget)}** (**${fmtMoney(suggestedDaily)}**/day).`;
+          }
+        }
+
+        // 8) الاستثمار وتوزيع الفائض
+        if (q.includes("استثمار") || q.includes("استثمر") || q.includes("اسهم") || q.includes("أسهم") || q.includes("صكوك") || q.includes("ذهب") || q.includes("invest")) {
+          const monthlySurplus = Math.max(0, snap.walletBalance - (snap.dailyAvgThisMonth * snap.daysLeftInMonth));
+          const emergencyTarget = (snap.projectedMonthEnd || snap.prevMonthTotal || 4000) * 3;
+          const emergencyGap = Math.max(0, emergencyTarget - snap.savingsBalance);
+
+          if (ar) {
+            return [
+              `📈 **تخطيط الاستثمار وتوزيع الفائض:**`,
+              `• المحفظة: **${fmtMoney(snap.walletBalance)}** | المدخرات: **${fmtMoney(snap.savingsBalance)}** | القروض المتبقية: **${fmtMoney(snap.loansRemaining)}**.`,
+              `• **صندوق الطوارئ (3 أشهر):** المستهدف **${fmtMoney(emergencyTarget)}** (${emergencyGap > 0 ? `متبقي **${fmtMoney(emergencyGap)}**` : `مكتمل`}).`,
+              `• **إطار توزيع الفائض المتوقع (~${fmtMoney(monthlySurplus)}):**`,
+              `  - **40%** أدوات دخل ثابت / صكوك منخفضة المخاطر.`,
+              `  - **40%** صناديق مؤشرات أو أسهم متنوعة طويلة الأجل.`,
+              `  - **20%** سيولة فرص أو تحوط (مثل الذهب).`,
+              `• *تنبيه: إطار تخطيط عام مبني على بياناتك وليس استشارة استثمارية مرخصة.*`
+            ].join("\n");
+          } else {
+            return `📈 **Investment & Surplus Framework:** Wallet **${fmtMoney(snap.walletBalance)}**, Savings **${fmtMoney(snap.savingsBalance)}**, Emergency Target (3m) **${fmtMoney(emergencyTarget)}**. Split surplus: 40% Fixed Income/Sukuk, 40% Diversified Equities, 20% Cash/Gold.`;
+          }
+        }
+
+        // 9) حالة الحد الشهري والتجاوز
+        if (q.includes("تجاوز") || q.includes("الحد") || q.includes("ميزانيت") || q.includes("limit") || q.includes("budget")) {
+          if (!(snap.expenseLimit > 0)) {
+            return ar
+              ? `لم تحدد **حد مصروفات شهري** بعد. اكتب مثلاً **«حدد حدي الشهري 5000»** أو اضبطه من ⚙️.`
+              : `No monthly limit set yet. Say **"set limit 5000"** or use ⚙️.`;
+          }
+          const pct = (snap.thisMonthTotal / snap.expenseLimit) * 100;
+          const diff = snap.expenseLimit - snap.thisMonthTotal;
+          const top1 = snap.topMonthCats[0];
+          return ar
+            ? (diff < 0
+                ? `🚨 **تجاوزت حد المصروفات الشهري بمقدار ${fmtMoney(Math.abs(diff))}!**`
+                : `✅ **أنت ضمن الحد الشهري (استهلكت ${pct.toFixed(1)}%).**`) +
+              `\n• المصروف الفعلي هذا الشهر: **${fmtMoney(snap.thisMonthTotal)}** من **${fmtMoney(snap.expenseLimit)}**.` +
+              (diff >= 0
+                ? `\n• المتبقي لك: **${fmtMoney(diff)}** (**${fmtMoney(diff / snap.daysLeftInMonth)}**/يوم خلال ${snap.daysLeftInMonth} أيام).`
+                : `\n• أكثر فئة استهلكت الميزانية: **${top1 ? top1.name : "-"}** (${top1 ? fmtMoney(top1.amount) : ""}).`)
+            : `Budget usage: **${pct.toFixed(1)}%** (**${fmtMoney(snap.thisMonthTotal)}** / **${fmtMoney(snap.expenseLimit)}**).`;
+        }
+
+        // 10) القروض والالتزامات
+        if (q.includes("قرض") || q.includes("قروض") || q.includes("ديون") || q.includes("loan")) {
+          if (!(snap.loansTotal > 0)) {
+            return ar ? "لا توجد قروض مسجلة حالياً." : "No loans recorded.";
+          }
+          const paidPct = ((snap.loansPaid / snap.loansTotal) * 100).toFixed(1);
+          return ar
+            ? `💳 **ملخص القروض:**\n• الإجمالي: **${fmtMoney(snap.loansTotal)}**\n• المدفوع: **${fmtMoney(snap.loansPaid)}** (${paidPct}%)\n• المتبقي: **${fmtMoney(snap.loansRemaining)}**`
+            : `💳 **Loans:** Total **${fmtMoney(snap.loansTotal)}**, Paid **${fmtMoney(snap.loansPaid)}** (${paidPct}%), Remaining **${fmtMoney(snap.loansRemaining)}**.`;
+        }
+
+        // 11) تحليل شامل للوضع الحالي
+        const top3 = snap.topMonthCats.slice(0, 3)
+          .map((c, i) => `${i + 1}. **${c.name}**: ${fmtMoney(c.amount)}`)
+          .join("\n");
+
+        return ar
+          ? [
+              `📊 **التحليل المالي اللحظي لوضعك الحالي:**`,
+              `• المحفظة: **${fmtMoney(snap.walletBalance)}** | المدخرات: **${fmtMoney(snap.savingsBalance)}**`,
+              `• مصروفات هذا الشهر: **${fmtMoney(snap.thisMonthTotal)}** (الشهر السابق: **${fmtMoney(snap.prevMonthTotal)}**)`,
+              `• آخر 7 أيام: **${fmtMoney(snap.thisWeekTotal)}** | المتوسط اليومي: **${fmtMoney(snap.dailyAvgThisMonth)}**`,
+              top3 ? `• **أعلى 3 فئات صرفاً هذا الشهر:**\n${top3}` : "",
+              `💡 اسألني عن: **«خطة توفير الشهر القادم»**، **«كيف أستثمر فائضي»**، **«هذا الأسبوع مع الأسبوع السابق»**، أو **«لو قللت [فئة] 20%»**.`
+            ].filter(Boolean).join("\n")
+          : [
+              `📊 **Live Financial Snapshot:**`,
+              `• Wallet: **${fmtMoney(snap.walletBalance)}** | Savings: **${fmtMoney(snap.savingsBalance)}**`,
+              `• This Month: **${fmtMoney(snap.thisMonthTotal)}** (Last Month: **${fmtMoney(snap.prevMonthTotal)}**)`,
+              top3 ? `• **Top Categories:**\n${top3}` : ""
+            ].filter(Boolean).join("\n");
+      };
+
+      const getAgentResponse = async (userText) => {
+        const apiUrl = String(memory.apiEndpoint || "").trim();
+        if (apiUrl) {
+          try {
+            const snap = getFinancialSnapshot();
+            const res = await fetch(apiUrl, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                message: userText,
+                language: isAr() ? "ar" : "en",
+                financialContext: snap,
+                memoryNotes: memory.notes,
+                recentHistory: memory.messages.slice(-14)
+              })
+            });
+            if (res.ok) {
+              const data = await res.json();
+              const answer = data && (data.reply || data.answer || data.text || data.message);
+              if (answer) return String(answer);
+            }
+          } catch (_) {}
+        }
+        return generateLocalAgentReply(userText);
+      };
+
+      // نظام المبادرة التلقائية عند تجاوز الحد أو الاقتراب منه
+      const runProactiveCheck = (forceOpen = false) => {
+        const snap = getFinancialSnapshot();
+        const ar = isAr();
+        const dot = document.getElementById("sf2AlertDot");
+        const pnl = document.getElementById("sf2Panel");
+
+        if (!(snap.expenseLimit > 0)) {
+          if (dot) dot.style.display = "none";
+          return;
+        }
+
+        const ratio = snap.thisMonthTotal / snap.expenseLimit;
+        const exceeded = snap.thisMonthTotal > snap.expenseLimit;
+        const nearLimit = !exceeded && ratio >= 0.80;
+
+        if (!exceeded && !nearLimit) {
+          if (dot) dot.style.display = "none";
+          return;
+        }
+
+        if (dot) dot.style.display = "inline-block";
+
+        const bucket = Math.floor(snap.thisMonthTotal / 50);
+        const fingerprint = `${snap.todayIso}|${exceeded ? "OVER" : "WARN"}|${snap.expenseLimit}|${bucket}`;
+
+        if (!forceOpen && memory.lastAlertFingerprint === fingerprint) {
+          return;
+        }
+
+        memory.lastAlertFingerprint = fingerprint;
+        saveMemory(memory);
+
+        const top1 = snap.topMonthCats[0];
+        const top2 = snap.topMonthCats[1];
+        const overAmt = Math.max(0, snap.thisMonthTotal - snap.expenseLimit);
+        const remAmt = Math.max(0, snap.expenseLimit - snap.thisMonthTotal);
+        const safeDaily = remAmt / snap.daysLeftInMonth;
+
+        let alertText = "";
+        if (ar) {
+          if (exceeded) {
+            alertText =
+              `🚨 **تنبيه استباقي: تجاوزت حد مصروفاتك المحدد!**\n` +
+              `• صرفك هذا الشهر **${fmtMoney(snap.thisMonthTotal)}** وتجاوزت الحد (**${fmtMoney(snap.expenseLimit)}**) بمقدار **${fmtMoney(overAmt)}**.\n` +
+              (top1 ? `• أكثر فئة استنزفت الميزانية: **${top1.name}** (**${fmtMoney(top1.amount)}**)${top2 ? `، تليها **${top2.name}** (**${fmtMoney(top2.amount)}**)` : ""}.\n` : "") +
+              `💡 **توصيتي:** أوقف الصرف غير الضروري في **${top1 ? top1.name : "أعلى فئة"}** خلال الـ ${snap.daysLeftInMonth} يوماً المتبقية وأعد ضبط الخطة.`;
+          } else {
+            alertText =
+              `⚠️ **تنبيه مبكر: استهلكت ${(ratio * 100).toFixed(0)}% من حد مصروفاتك!**\n` +
+              `• المتبقي: **${fmtMoney(remAmt)}** لـ **${snap.daysLeftInMonth}** يوماً (بحد أقصى **${fmtMoney(safeDaily)}**/يوم).\n` +
+              (top1 ? `• أعلى فئة حالياً: **${top1.name}** (**${fmtMoney(top1.amount)}**).` : "");
+          }
+        } else {
+          alertText = exceeded
+            ? `🚨 **Proactive Alert: Exceeded monthly limit by ${fmtMoney(overAmt)}!** Top category: **${top1 ? top1.name : "-"}** (${top1 ? fmtMoney(top1.amount) : ""}).`
+            : `⚠️ **Early Warning: ${(ratio * 100).toFixed(0)}% of monthly limit used.** Keep daily spend under **${fmtMoney(safeDaily)}**.`;
+        }
+
+        renderUi();
+        if (pnl) pnl.style.display = "flex";
+        pushMessage("alert", alertText, true);
+      };
+
+      const sendMsg = async (txt) => {
         const clean = String(txt || "").trim();
         if (!clean) return;
-        addMsg(clean, true);
-        setTimeout(() => addMsg(reply(clean), false), 100);
+        pushMessage("user", clean, true);
+        const replyText = await getAgentResponse(clean);
+        pushMessage("assistant", replyText, true);
       };
 
       const renderUi = () => {
@@ -2727,57 +3002,138 @@ window.addEventListener("DOMContentLoaded", () => {
         const box = document.getElementById("sf2Widget");
         if (box) box.style.direction = ar ? "rtl" : "ltr";
 
-        const lbl = document.getElementById("sf2BtnLabel");
-        const ttl = document.getElementById("sf2Title");
-        const inp = document.getElementById("sf2Input");
-        const snd = document.getElementById("sf2SendBtn");
-        const chp = document.getElementById("sf2QuickChips");
+        const setTxt = (id, t) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = t;
+        };
 
-        if (lbl) lbl.textContent = ar ? "المساعد المالي" : "AI Advisor";
-        if (ttl) ttl.textContent = ar ? "🤖 المساعد المالي الذكي" : "🤖 Smart Financial Advisor";
-        if (inp) inp.placeholder = ar ? "اسأل عن الأسبوع، الشهر، فئة، أو هدف..." : "Ask week, month, category, or goal...";
-        if (snd) snd.textContent = ar ? "إرسال" : "Send";
+        setTxt("sf2BtnLabel", ar ? "المساعد المالي" : "AI Agent");
+        setTxt("sf2Title", ar ? "🤖 المستشار المالي الذكي (Agent)" : "🤖 Smart Financial Agent");
+        setTxt("sf2SendBtn", ar ? "إرسال" : "Send");
+        setTxt("sf2LimitLbl", ar ? "حد المصروفات الشهري" : "Monthly Expense Limit");
+        setTxt("sf2SaveGoalLbl", ar ? "هدف التوفير الشهري" : "Monthly Savings Goal");
+        setTxt("sf2ApiLbl", ar ? "رابط API خارجي اختياري (LLM Proxy)" : "Optional External LLM API URL");
+        setTxt("sf2SaveSettingsBtn", ar ? "حفظ الإعدادات" : "Save Settings");
+
+        const inp = document.getElementById("sf2Input");
+        if (inp) {
+          inp.placeholder = ar
+            ? "اسأل عن خطة توفير، استثمار، مقارنة، أو حدد سقفك..."
+            : "Ask savings plan, invest, compare, or set limit...";
+        }
+
+        const limInp = document.getElementById("sf2LimitInput");
+        const savInp = document.getElementById("sf2SaveGoalInput");
+        const apiInp = document.getElementById("sf2ApiUrlInput");
+        if (limInp && memory.monthlyExpenseLimit > 0) limInp.value = String(memory.monthlyExpenseLimit);
+        if (savInp && memory.monthlySavingsGoal > 0) savInp.value = String(memory.monthlySavingsGoal);
+        if (apiInp && memory.apiEndpoint) apiInp.value = String(memory.apiEndpoint);
 
         const chips = ar
-          ? ["هذا الأسبوع مع الأسبوع السابق", "هذا الشهر مع الشهر السابق", "وش صرفت أكثر شي خلال الشهر", "هدف ٢٠٠ ألف لمدة سنتين"]
-          : ["This week vs previous week", "This month vs previous month", "Top spend this month", "Goal 200k in 2 years"];
+          ? [
+              "حلل وضعي المالي الآن",
+              "خطة توفير الشهر القادم",
+              "هذا الشهر مع الشهر السابق",
+              "كيف أستثمر فائضي؟"
+            ]
+          : [
+              "Analyze my finances",
+              "Next month savings plan",
+              "This month vs previous month",
+              "How to invest surplus?"
+            ];
 
+        const chp = document.getElementById("sf2QuickChips");
         if (chp) {
           chp.innerHTML = "";
           chips.forEach((label) => {
             const btn = document.createElement("button");
             btn.type = "button";
             btn.textContent = label;
-            btn.style.cssText = "padding:4px 8px;border-radius:999px;border:1px solid #fdba74;background:#fff;color:#9a3412;font-size:11px;font-weight:600;cursor:pointer;";
+            btn.style.cssText =
+              "padding:4px 9px;border-radius:999px;border:1px solid var(--border-color,#fdba74);background:var(--bg-card,#fff);color:var(--accent,#9a3412);font-size:11px;font-weight:700;cursor:pointer;";
             btn.addEventListener("click", () => sendMsg(label));
             chp.appendChild(btn);
           });
         }
       };
 
+      const hydrateHistory = () => {
+        const msgs = document.getElementById("sf2Messages");
+        if (!msgs) return;
+        msgs.innerHTML = "";
+        if (Array.isArray(memory.messages) && memory.messages.length > 0) {
+          memory.messages.forEach((m) => renderMsgBubble(m));
+        } else {
+          pushMessage(
+            "assistant",
+            isAr()
+              ? "أهلاً بك! أنا **مستشارك المالي الذكي**، أقرأ بيانات محفظتك ومصروفاتك وقروضك لحظياً وأتذكر أهدافك وملاحظاتك.\nيمكنك سؤالي عن **خطة توفير الشهر القادم**، **المقارنات الأسبوعية والشهرية**، **توزيع الفائض للاستثمار**، أو ضبط حد مصروفاتك من ⚙️ لأراقبه وأنبهك تلقائياً."
+              : "Welcome! I am your **Smart Financial Agent**, connected live to your wallet, expenses, and loans with persistent memory.",
+            true
+          );
+        }
+      };
+
       renderUi();
-      addMsg(
-        isAr()
-          ? "جاهز. يمكنك طلب مقارنة هذا الأسبوع مع الأسبوع السابق، أو هذا الشهر مع الشهر السابق، أو معرفة أكثر فئة صرف، أو السؤال عن فئة محددة مثل «restaurant» أو «car wash»."
-          : "Ready. Ask to compare weeks or months, check top spending category, or ask about a specific category like «restaurant» or «car wash».",
-        false
-      );
+      hydrateHistory();
 
       const tgl = document.getElementById("sf2ToggleBtn");
       const pnl = document.getElementById("sf2Panel");
       const cls = document.getElementById("sf2CloseBtn");
       const frm = document.getElementById("sf2Form");
       const inp = document.getElementById("sf2Input");
+      const setBtn = document.getElementById("sf2SettingsBtn");
+      const setDrw = document.getElementById("sf2SettingsDrawer");
+      const saveSetBtn = document.getElementById("sf2SaveSettingsBtn");
+      const clrBtn = document.getElementById("sf2ClearMemBtn");
 
       if (tgl && pnl) {
         tgl.addEventListener("click", () => {
           renderUi();
           pnl.style.display = pnl.style.display === "none" ? "flex" : "none";
+          const dot = document.getElementById("sf2AlertDot");
+          if (dot && pnl.style.display === "flex") dot.style.display = "none";
         });
       }
       if (cls && pnl) {
         cls.addEventListener("click", () => {
           pnl.style.display = "none";
+        });
+      }
+      if (setBtn && setDrw) {
+        setBtn.addEventListener("click", () => {
+          setDrw.style.display = setDrw.style.display === "none" ? "flex" : "none";
+        });
+      }
+      if (saveSetBtn) {
+        saveSetBtn.addEventListener("click", () => {
+          const limVal = parseNum((document.getElementById("sf2LimitInput") || {}).value);
+          const savVal = parseNum((document.getElementById("sf2SaveGoalInput") || {}).value);
+          const apiVal = String(((document.getElementById("sf2ApiUrlInput") || {}).value) || "").trim();
+
+          memory.monthlyExpenseLimit = limVal && limVal > 0 ? limVal : 0;
+          memory.monthlySavingsGoal = savVal && savVal > 0 ? savVal : 0;
+          memory.apiEndpoint = apiVal;
+          memory.lastAlertFingerprint = "";
+          saveMemory(memory);
+
+          if (setDrw) setDrw.style.display = "none";
+          pushMessage(
+            "assistant",
+            isAr()
+              ? `✅ تم تحديث الإعدادات في الذاكرة (الحد الشهري: **${fmtMoney(memory.monthlyExpenseLimit)}** | هدف التوفير: **${fmtMoney(memory.monthlySavingsGoal)}**).`
+              : `✅ Settings saved (Monthly Limit: **${fmtMoney(memory.monthlyExpenseLimit)}** | Savings Goal: **${fmtMoney(memory.monthlySavingsGoal)}**).`,
+            true
+          );
+          setTimeout(() => runProactiveCheck(true), 200);
+        });
+      }
+      if (clrBtn) {
+        clrBtn.addEventListener("click", () => {
+          memory.messages = [];
+          saveMemory(memory);
+          hydrateHistory();
         });
       }
       if (frm && inp) {
@@ -2788,15 +3144,34 @@ window.addEventListener("DOMContentLoaded", () => {
           sendMsg(v);
         });
       }
+
+      const expForm = document.getElementById("expenseForm");
+      if (expForm) {
+        expForm.addEventListener("submit", () => {
+          setTimeout(() => runProactiveCheck(false), 350);
+        });
+      }
+
+      setTimeout(() => runProactiveCheck(false), 1200);
+
+      const langBtn = document.getElementById("langToggleBtn");
+      if (langBtn) {
+        langBtn.addEventListener("click", () => setTimeout(renderUi, 90));
+      }
+
+      const themeSel = document.getElementById("themeSelect");
+      if (themeSel) {
+        themeSel.addEventListener("change", () => setTimeout(renderUi, 90));
+      }
     } catch (e) {
-      if (window.console && console.warn) console.warn("sf2 safe guard:", e);
+      if (window.console && console.warn) console.warn("sf2 Agent v21 guard:", e);
     }
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initSf2);
+    document.addEventListener("DOMContentLoaded", initSf2AgentV21);
   } else {
-    initSf2();
+    initSf2AgentV21();
   }
 })();
 </script>
