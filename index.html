@@ -2547,7 +2547,16 @@ window.addEventListener("DOMContentLoaded", () => {
           Number(memory.monthlySavingsGoal) ||
           (cardSavingTarget !== null && cardSavingTarget > 0 ? cardSavingTarget : 0);
 
-        const walletBalance = cardWallet !== null ? cardWallet : Number(st.walletBalance) || 0;
+        const calcExpensesAll = expenses.reduce((sum, item) => sum + Math.abs(Number(item && item.amount) || 0), 0);
+const calcTopupsAll = Number(st.walletTotalAdded) || 0;
+const calcUnifiedWallet = Number((calcTopupsAll - calcExpensesAll - savingsBalance).toFixed(2));
+
+const walletBalance =
+  Number.isFinite(Number(st.walletBalance)) && cardWallet === null
+    ? Number(st.walletBalance)
+    : cardWallet !== null
+      ? cardWallet
+      : calcUnifiedWallet;
         const savingsBalance = cardSavings !== null ? cardSavings : Number(st.savingsBalance) || 0;
 
         const sortCatObj = (obj) =>
