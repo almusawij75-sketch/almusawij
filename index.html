@@ -2498,7 +2498,7 @@ const inCustomMonth = (isoDate) => {
         const cardSavings = readCardNum("kpiSavings");
         const cardSavingTarget = readCardNum("kpiSavingTarget");
 
-        const thisMonthTotal = cardMonthSpend !== null && cardMonthSpend > 0 ? cardMonthSpend : calcMonthTotal;
+        const thisMonthTotal = calcMonthTotal > 0 ? calcMonthTotal : (cardMonthSpend !== null && cardMonthSpend > 0 ? cardMonthSpend : 0);
         const thisWeekTotal = cardWeekSpend !== null && cardWeekSpend > 0 ? cardWeekSpend : calcWeekTotal;
 
         const effectiveMonthlyLimit =
