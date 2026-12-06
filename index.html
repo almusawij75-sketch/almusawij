@@ -2433,7 +2433,20 @@ window.addEventListener("DOMContentLoaded", () => {
 
         const prevMonthDate = new Date(yyyy, now.getMonth() - 1, 1);
         const prevMonthPrefix = `${prevMonthDate.getFullYear()}-${String(prevMonthDate.getMonth() + 1).padStart(2, "0")}`;
-
+const customMonthStart = normalizeIsoDate(
+  st.customMonthStart || st.monthStartDate || (st.customMonthRange && st.customMonthRange.start) || ""
+);
+const customMonthEnd = normalizeIsoDate(
+  st.customMonthEnd || st.monthEndDate || (st.customMonthRange && st.customMonthRange.end) || ""
+);
+const hasCustomMonthRange = Boolean(customMonthStart && customMonthEnd);
+const inCustomMonth = (isoDate) => {
+  if (!isoDate) return false;
+  if (hasCustomMonthRange) {
+    return isoDate >= customMonthStart && isoDate <= customMonthEnd;
+  }
+  return isoDate.startsWith(monthPrefix);
+};
         const toIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
         const currWeekStartIso = toIso(new Date(yyyy, now.getMonth(), now.getDate() - 6));
         const prevWeekStartIso = toIso(new Date(yyyy, now.getMonth(), now.getDate() - 13));
@@ -2461,7 +2474,7 @@ window.addEventListener("DOMContentLoaded", () => {
           const d = normalizeIsoDate(e.date);
           const catName = catMap[String(e.categoryId)] || String(e.categoryName || e.category || "Other");
 
-          if (d && d.startsWith(monthPrefix)) {
+          if (d && inCustomMonth(d)) {
             calcMonthTotal += amt;
             monthByCat[catName] = (monthByCat[catName] || 0) + amt;
           } else if (d && d.startsWith(prevMonthPrefix)) {
