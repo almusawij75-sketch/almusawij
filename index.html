@@ -1321,45 +1321,86 @@
       }
     }
 
-    function renderWalletAndSavings() {
-      const totalExpAll = state.expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
-      document.getElementById("walletTotalAdded").textContent = formatMoney(state.walletTotalAdded);
-      document.getElementById("walletTotalExpenses").textContent = `- ${formatMoney(totalExpAll)}`;
-      document.getElementById("walletTotalSavings").textContent = `- ${formatMoney(state.savingsBalance)}`;
-      document.getElementById("walletSummaryBalance").textContent = formatMoney(state.walletBalance);
+    document.getElementById("addWalletFundsBtn").onclick = () => {
+  const sarAmt = fromInputToSAR(document.getElementById("walletAmountInput").value);
+  if (sarAmt <= 0) return;
+  const note = document.getElementById("walletNoteInput").value.trim() || "Wallet Top-up";
+  state.walletTotalAdded = Number(((Number(state.walletTotalAdded) || 0) + sarAmt).toFixed(2));
+  state.walletHistory.unshift({
+    id: crypto.randomUUID(),
+    date: toISODate(new Date()),
+    type: "Top-up",
+    note,
+    amount: sarAmt
+  });
+  document.getElementById("walletAmountInput").value = "";
+  document.getElementById("walletNoteInput").value = "";
+  persistState();
+};
 
-      // Wallet History List
-      const list = document.getElementById("walletHistoryList");
-      list.innerHTML = "";
-      if (!state.walletHistory.length) {
-        list.innerHTML = `<p class="text-xs text-muted py-2">${t("noActivityMsg")}</p>`;
-      } else {
-        state.walletHistory.slice(0, 15).forEach((item) => {
-          const row = document.createElement("div");
-          row.className = "theme-subtle rounded-xl px-3.5 py-2 flex items-center justify-between text-xs sm:text-sm";
-          const isPositive = item.amount >= 0;
-          row.innerHTML = `
-            <div>
-              <span class="font-bold">${item.note || item.type}</span>
-              <span class="text-muted text-xs ms-2">${item.date}</span>
-            </div>
-            <span class="font-extrabold ${isPositive ? "text-emerald-500" : "text-rose-500"}">
-              ${isPositive ? "+" : ""}${formatMoney(item.amount)}
-            </span>
-          `;
-          list.appendChild(row);
-        });
-      }
+document.getElementById("setWalletExactBtn").onclick = () => {
+  const desiredWalletSar = fromInputToSAR(document.getElementById("walletAmountInput").value);
+  if (!Number.isFinite(desiredWalletSar)) return;
 
-      // Savings Tab
-      const pct = state.savingTarget > 0
-        ? Math.min(100, Math.round((state.savingsBalance / state.savingTarget) * 100))
-        : 0;
-      document.getElementById("savingsPercentBadge").textContent = `${pct}%`;
-      document.getElementById("savingsProgressBar").style.width = `${pct}%`;
-      document.getElementById("savingsCurrentDisplay").textContent = formatMoney(state.savingsBalance);
-      document.getElementById("savingsTargetDisplay").textContent = formatMoney(state.savingTarget);
-    }
+  const totalExpAll = state.expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+  const totalSavAll = Number(state.savingsBalance) || 0;
+  const currentWalletSar = (Number(state.walletTotalAdded) || 0) - totalExpAll - totalSavAll;
+  const diff = Number((desiredWalletSar - currentWalletSar).toFixed(2));
+
+  state.walletTotalAdded = Number(Math.max(0, desiredWalletSar + totalExpAll + totalSavAll).toFixed(2));
+  state.walletHistory.unshift({
+    id: crypto.randomUUID(),
+    date: toISODate(new Date()),
+    type: "Balance Adjustment",
+    note: document.getElementById("walletNoteInput").value.trim() || "Set Exact Balance",
+    amount: diff
+  });
+  document.getElementById("walletAmountInput").value = "";
+  document.getElementById("walletNoteInput").value = "";
+  persistState();
+};
+
+document.getElementById("saveTargetBtn").onclick = () => {
+  state.savingTarget = Math.max(0, fromInputToSAR(document.getElementById("savingTargetInput").value));
+  document.getElementById("savingTargetInput").value = "";
+  persistState();
+};
+
+document.getElementById("depositSavingsBtn").onclick = () => {
+  const sarAmt = fromInputToSAR(document.getElementById("savingsTransferInput").value);
+  if (sarAmt <= 0) return;
+  const note = document.getElementById("savingsNoteInput").value.trim() || "Transfer to Savings";
+  state.savingsBalance = Number(((Number(state.savingsBalance) || 0) + sarAmt).toFixed(2));
+  state.walletHistory.unshift({
+    id: crypto.randomUUID(),
+    date: toISODate(new Date()),
+    type: "Savings Deposit",
+    note,
+    amount: -sarAmt
+  });
+  document.getElementById("savingsTransferInput").value = "";
+  document.getElementById("savingsNoteInput").value = "";
+  persistState();
+};
+
+document.getElementById("withdrawSavingsBtn").onclick = () => {
+  const sarAmt = fromInputToSAR(document.getElementById("savingsTransferInput").value);
+  if (sarAmt <= 0) return;
+  const actualWithdraw = Math.min(sarAmt, Number(state.savingsBalance) || 0);
+  if (actualWithdraw <= 0) return;
+  const note = document.getElementById("savingsNoteInput").value.trim() || "Withdraw from Savings";
+  state.savingsBalance = Number(((Number(state.savingsBalance) || 0) - actualWithdraw).toFixed(2));
+  state.walletHistory.unshift({
+    id: crypto.randomUUID(),
+    date: toISODate(new Date()),
+    type: "Savings Withdrawal",
+    note,
+    amount: actualWithdraw
+  });
+  document.getElementById("savingsTransferInput").value = "";
+  document.getElementById("savingsNoteInput").value = "";
+  persistState();
+};
 
     function renderCategoriesAndExpenses() {
       // Category Dropdown
