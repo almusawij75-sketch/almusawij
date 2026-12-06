@@ -2519,8 +2519,10 @@ const inCustomMonth = (isoDate) => {
           Number(memory.monthlySavingsGoal) ||
           (cardSavingTarget !== null && cardSavingTarget > 0 ? cardSavingTarget : 0);
 
-        const walletBalance = cardWallet !== null ? cardWallet : Number(st.walletBalance) || 0;
-        const savingsBalance = cardSavings !== null ? cardSavings : Number(st.savingsBalance) || 0;
+        const walletTotalAdded = Number(st.walletTotalAdded) || 0;
+const totalExpensesAll = expenses.reduce((sum, item) => sum + (Math.abs(Number(item && item.amount) || 0)), 0);
+const savingsBalance = cardSavings !== null ? cardSavings : (Number(st.savingsBalance) || 0);
+const walletBalance = Number((walletTotalAdded - totalExpensesAll - savingsBalance).toFixed(2));
 
         const sortCatObj = (obj) =>
           Object.keys(obj)
