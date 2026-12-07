@@ -2490,6 +2490,7 @@ const prevWeekEndIso = toIso(prevWeekEndDate);
         const prevMonthByCat = {};
         const weekByCat = {};
         let prevRangeStartIso = "";
+                const prevWeekByCat = {};
         let prevRangeEndIso = "";
         if (hasCustomMonthRange) {
           const sParts = customMonthStart.split("-").map(Number);
@@ -2522,6 +2523,7 @@ const prevWeekEndIso = toIso(prevWeekEndDate);
             calcWeekTotal += amt;
             weekByCat[catName] = (weekByCat[catName] || 0) + amt;
           } else if (d && d >= prevWeekStartIso && d <= prevWeekEndIso) {
+                              prevWeekByCat[catName] = (prevWeekByCat[catName] || 0) + amt;
             prevWeekTotal += amt;
           }
         });
@@ -2656,6 +2658,7 @@ const prevWeekEndIso = toIso(prevWeekEndDate);
           monthByCat,
           prevMonthByCat,
           weekByCat,
+                    prevWeekByCat,
           topMonthCats,
           topWeekCats,
           categories,
