@@ -2448,9 +2448,32 @@ window.addEventListener("DOMContentLoaded", () => {
           return isoDate.startsWith(monthPrefix);
         };
         const toIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-        const currWeekStartIso = toIso(new Date(yyyy, now.getMonth(), now.getDate() - 6));
-        const prevWeekStartIso = toIso(new Date(yyyy, now.getMonth(), now.getDate() - 13));
-        const prevWeekEndIso = toIso(new Date(yyyy, now.getMonth(), now.getDate() - 7));
+ const customWeekStart = normalizeIsoDate(
+  st.weekStart || st.customWeekStart || st.weekStartDate || ""
+);
+const customWeekEnd = normalizeIsoDate(
+  st.weekEnd || st.customWeekEnd || st.weekEndDate || ""
+);
+const hasCustomWeekRange = Boolean(customWeekStart && customWeekEnd);
+
+const currWeekStartIso = hasCustomWeekRange
+  ? customWeekStart
+  : toIso(new Date(yyyy, now.getMonth(), now.getDate() - 6));
+const currWeekEndIso = hasCustomWeekRange
+  ? customWeekEnd
+  : todayIso;
+
+const weekSpanDays = hasCustomWeekRange
+  ? Math.max(1, Math.round((new Date(`${customWeekEnd}T00:00:00Z`) - new Date(`${customWeekStart}T00:00:00Z`)) / 86400000) + 1)
+  : 7;
+
+const prevWeekEndDate = hasCustomWeekRange
+  ? new Date(new Date(`${customWeekStart}T00:00:00Z`).getTime() - 86400000)
+  : new Date(Date.UTC(yyyy, now.getMonth(), now.getDate() - 7));
+const prevWeekStartDate = new Date(prevWeekEndDate.getTime() - (weekSpanDays - 1) * 86400000);
+
+const prevWeekStartIso = toIso(prevWeekStartDate);
+const prevWeekEndIso = toIso(prevWeekEndDate);
 
         const categories = Array.isArray(st.categories) ? st.categories : [];
         const catMap = {};
@@ -2495,7 +2518,7 @@ window.addEventListener("DOMContentLoaded", () => {
             prevMonthByCat[catName] = (prevMonthByCat[catName] || 0) + amt;
           }
 
-          if (d && d >= currWeekStartIso && d <= todayIso) {
+                  if (d && d >= currWeekStartIso && d <= currWeekEndIso) {
             calcWeekTotal += amt;
             weekByCat[catName] = (weekByCat[catName] || 0) + amt;
           } else if (d && d >= prevWeekStartIso && d <= prevWeekEndIso) {
@@ -2618,6 +2641,8 @@ window.addEventListener("DOMContentLoaded", () => {
                     prevRangeStartIso: hasCustomMonthRange ? prevRangeStartIso : `${prevMonthPrefix}-01`,
           prevRangeEndIso: hasCustomMonthRange ? prevRangeEndIso : "",
           currWeekStartIso,
+                    currWeekEndIso,
+          hasCustomWeekRange,
           prevWeekStartIso,
           prevWeekEndIso,
           walletBalance: Number(walletBalance.toFixed(2)),
