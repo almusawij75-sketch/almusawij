@@ -2571,14 +2571,37 @@ window.addEventListener("DOMContentLoaded", () => {
           loansTotal += Math.abs(totalVal);
           loansPaid += Math.min(Math.abs(totalVal), Math.max(0, Math.abs(paidVal)));
         });
-        const dailyAvgThisMonth = dayOfMonth > 0 ? thisMonthTotal / dayOfMonth : 0;
-        const projectedMonthEnd = dailyAvgThisMonth * daysInMonth;
+                const effectiveStartIso = hasCustomMonthRange ? customMonthStart : `${monthPrefix}-01`;
+        const effectiveEndIso = hasCustomMonthRange
+          ? (todayIso < customMonthEnd ? todayIso : customMonthEnd)
+          : todayIso;
+        const msPerDay = 86400000;
+        const startUtc = Date.parse(`${effectiveStartIso}T00:00:00Z`);
+        const endUtc = Date.parse(`${effectiveEndIso}T00:00:00Z`);
+        const periodDaysElapsed = (Number.isFinite(startUtc) && Number.isFinite(endUtc) && endUtc >= startUtc)
+          ? Math.floor((endUtc - startUtc) / msPerDay) + 1
+          : Math.max(1, dayOfMonth);
+
+        const customEndUtc = hasCustomMonthRange
+          ? Date.parse(`${customMonthEnd}T00:00:00Z`)
+          : Date.UTC(yyyy, now.getMonth() + 1, 0);
+        const periodTotalDays = (Number.isFinite(startUtc) && Number.isFinite(customEndUtc) && customEndUtc >= startUtc)
+          ? Math.floor((customEndUtc - startUtc) / msPerDay) + 1
+          : daysInMonth;
+
+        const dailyAvgThisMonth = periodDaysElapsed > 0 ? thisMonthTotal / periodDaysElapsed : 0;
+        const projectedMonthEnd = dailyAvgThisMonth * periodTotalDays;
 
         return {
           todayIso,
           daysInMonth,
           dayOfMonth,
           daysLeftInMonth,
+                    periodStartIso: effectiveStartIso,
+          periodEndIso: hasCustomMonthRange ? customMonthEnd : `${monthPrefix}-${String(daysInMonth).padStart(2, "0")}`,
+          periodDaysElapsed,
+          periodTotalDays,
+          hasCustomMonthRange,
           walletBalance: Number(walletBalance.toFixed(2)),
           savingsBalance: Number(savingsBalance.toFixed(2)),
           thisMonthTotal: Number(thisMonthTotal.toFixed(2)),
