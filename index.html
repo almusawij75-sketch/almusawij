@@ -2522,9 +2522,20 @@ window.addEventListener("DOMContentLoaded", () => {
           (cardSavingTarget !== null && cardSavingTarget > 0 ? cardSavingTarget : 0);
 
         const savingsBalance = cardSavings !== null ? cardSavings : (Number(st.savingsBalance) || 0);
-const summaryWalletNum = readCardNum("walletSummaryBalance");
-const walletBalance = summaryWalletNum !== null ? summaryWalletNum : (cardWallet !== null ? cardWallet : Number(((Number(st.walletTotalAdded) || 0) - expenses.reduce((s, x) => s + (Math.abs(Number(x && x.amount) || 0)), 0) - savingsBalance).toFixed(2)));
+        let effectiveTopups = Number(st.walletTotalAdded) || 0;
+        try {
+          const ovRaw = localStorage.getItem("sf2_manual_topups_override_v7");
+          if (ovRaw !== null && ovRaw !== "") {
+            const ovNum = parseFloat(ovRaw);
+            if (Number.isFinite(ovNum) && ovNum >= 0) {
+              effectiveTopups = ovNum;
+            }
+          }
+        } catch (_) {}
 
+        const allExpensesSum = expenses.reduce((s, x) => s + (Math.abs(Number(x && x.amount) || 0)), 0);
+        const computedWallet = Number((effectiveTopups - allExpensesSum - savingsBalance).toFixed(2));
+        const walletBalance = Number.isFinite(computedWallet) ? computedWallet : (cardWallet !== null ? cardWallet : 0);
         const sortCatObj = (obj) =>
           Object.keys(obj)
             .map((name) => ({ name, amount: Number(obj[name].toFixed(2)) }))
