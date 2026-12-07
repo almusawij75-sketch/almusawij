@@ -2433,20 +2433,20 @@ window.addEventListener("DOMContentLoaded", () => {
 
         const prevMonthDate = new Date(yyyy, now.getMonth() - 1, 1);
         const prevMonthPrefix = `${prevMonthDate.getFullYear()}-${String(prevMonthDate.getMonth() + 1).padStart(2, "0")}`;
-const customMonthStart = normalizeIsoDate(
-  st.customMonthStart || st.monthStartDate || (st.customMonthRange && st.customMonthRange.start) || ""
-);
-const customMonthEnd = normalizeIsoDate(
-  st.customMonthEnd || st.monthEndDate || (st.customMonthRange && st.customMonthRange.end) || ""
-);
-const hasCustomMonthRange = Boolean(customMonthStart && customMonthEnd);
-const inCustomMonth = (isoDate) => {
-  if (!isoDate) return false;
-  if (hasCustomMonthRange) {
-    return isoDate >= customMonthStart && isoDate <= customMonthEnd;
-  }
-  return isoDate.startsWith(monthPrefix);
-};
+        const customMonthStart = normalizeIsoDate(
+          st.monthStart || st.customMonthStart || st.monthStartDate || (st.customMonthRange && st.customMonthRange.start) || ""
+        );
+        const customMonthEnd = normalizeIsoDate(
+          st.monthEnd || st.customMonthEnd || st.monthEndDate || (st.customMonthRange && st.customMonthRange.end) || ""
+        );
+        const hasCustomMonthRange = Boolean(customMonthStart && customMonthEnd && customMonthStart <= customMonthEnd);
+        const inCustomMonth = (isoDate) => {
+          if (!isoDate) return false;
+          if (hasCustomMonthRange) {
+            return isoDate >= customMonthStart && isoDate <= customMonthEnd;
+          }
+          return isoDate.startsWith(monthPrefix);
+        };
         const toIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
         const currWeekStartIso = toIso(new Date(yyyy, now.getMonth(), now.getDate() - 6));
         const prevWeekStartIso = toIso(new Date(yyyy, now.getMonth(), now.getDate() - 13));
@@ -2498,7 +2498,9 @@ const inCustomMonth = (isoDate) => {
         const cardSavings = readCardNum("kpiSavings");
         const cardSavingTarget = readCardNum("kpiSavingTarget");
 
-        const thisMonthTotal = calcMonthTotal > 0 ? calcMonthTotal : (cardMonthSpend !== null && cardMonthSpend > 0 ? cardMonthSpend : 0);
+        const thisMonthTotal = hasCustomMonthRange
+  ? calcMonthTotal
+  : (calcMonthTotal > 0 ? calcMonthTotal : (cardMonthSpend !== null && cardMonthSpend > 0 ? cardMonthSpend : 0));
         const thisWeekTotal = cardWeekSpend !== null && cardWeekSpend > 0 ? cardWeekSpend : calcWeekTotal;
 
         const effectiveMonthlyLimit =
