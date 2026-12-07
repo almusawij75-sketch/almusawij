@@ -2530,16 +2530,20 @@ const walletBalance = cardWallet !== null ? cardWallet : Number(((Number(st.wall
         const topMonthCats = sortCatObj(monthByCat);
         const topWeekCats = sortCatObj(weekByCat);
 
-        const loans = Array.isArray(st.loans) ? st.loans : [];
-        let loansTotal = 0;
-        let loansPaid = 0;
-        loans.forEach((ln) => {
-          const t = Number(ln.totalAmount) || 0;
-          const p = Math.min(t, Math.max(0, Number(ln.paidAmount) || 0));
-          loansTotal += t;
-          loansPaid += p;
-        });
-
+        const rawLoans = Array.isArray(st.loans) ? st.loans : (Array.isArray(st.debts) ? st.debts : []);
+let loansTotal = 0;
+let loansPaid = 0;
+rawLoans.forEach((ln) => {
+  if (!ln) return;
+  const totalVal = Number(
+    ln.totalAmount ?? ln.total ?? ln.amount ?? ln.principal ?? ln.loanAmount ?? 0
+  ) || 0;
+  const paidVal = Number(
+    ln.paidAmount ?? ln.paid ?? ln.amountPaid ?? ln.repaid ?? 0
+  ) || 0;
+  loansTotal += Math.abs(totalVal);
+  loansPaid += Math.min(Math.abs(totalVal), Math.max(0, Math.abs(paidVal)));
+});
         const dailyAvgThisMonth = dayOfMonth > 0 ? thisMonthTotal / dayOfMonth : 0;
         const projectedMonthEnd = dailyAvgThisMonth * daysInMonth;
 
