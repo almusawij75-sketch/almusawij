@@ -5720,5 +5720,105 @@ if (!window.confirm(msg)) return;
   }
 })();
 </script>
+  <!-- 30-Day Prior Month Comparison Patch v1 -->
+<script>
+(function () {
+  function init30DayPriorMonthPatch() {
+    try {
+      const toIso = (d) =>
+        `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+      const parseIso = (iso) => {
+        if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+        const [y, m, day] = iso.split("-").map(Number);
+        return new Date(y, m - 1, day);
+      };
+
+      const shiftDays = (iso, delta) => {
+        const dt = parseIso(iso);
+        if (!dt) return "";
+        dt.setDate(dt.getDate() + delta);
+        return toIso(dt);
+      };
+
+      const getSt = () => {
+        try {
+          if (window.__sf2App && typeof window.__sf2App.getState === "function") {
+            return window.__sf2App.getState();
+          }
+        } catch (_) {}
+        try {
+          const raw = localStorage.getItem("finance_dashboard_guest_v1");
+          if (raw) return JSON.parse(raw);
+        } catch (_) {}
+        return null;
+      };
+
+      const fmt = (sar, st) => {
+        const curr = st && st.currency === "USD" ? "USD" : "SAR";
+        const rate = st && Number(st.exchangeRate) > 0 ? Number(st.exchangeRate) : 3.75;
+        const val = curr === "USD" ? (Number(sar) || 0) / rate : (Number(sar) || 0);
+        return `${val.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${curr}`;
+      };
+
+      const sumRange = (expenses, startIso, endIso) => {
+        if (!Array.isArray(expenses) || !startIso || !endIso) return 0;
+        const s = startIso <= endIso ? startIso : endIso;
+        const e = startIso <= endIso ? endIso : startIso;
+        return expenses.reduce((acc, item) => {
+          if (!item || !item.date) return acc;
+          const d = String(item.date).slice(0, 10);
+          if (d >= s && d <= e) return acc + (Math.abs(Number(item.amount) || 0));
+          return acc;
+        }, 0);
+      };
+
+      const updateMonthCard30Days = () => {
+        const st = getSt();
+        const currValEl = document.getElementById("momCurrentVal");
+        const prevValEl = document.getElementById("momPrevVal");
+        const badgeEl = document.getElementById("momBadge");
+        const diffEl = document.getElementById("momDiffText");
+        if (!st || !currValEl || !prevValEl || !badgeEl || !diffEl) return;
+
+        const mStart = st.monthStart;
+        const mEnd = st.monthEnd;
+        if (!mStart || !mEnd) return;
+
+        // ٣٠ يوماً قبل تاريخ بداية الشهر المحدد (مثلاً إذا البداية 2026-12-09 فالفترة السابقة من 2026-11-09 إلى 2026-12-08)
+        const prevEnd = shiftDays(mStart, -1);
+        const prevStart = shiftDays(mStart, -30);
+
+        const currSpend = sumRange(st.expenses, mStart, mEnd);
+        const prevSpend = sumRange(st.expenses, prevStart, prevEnd);
+        const diff = currSpend - prevSpend;
+        const pct = prevSpend > 0 ? (diff / prevSpend) * 100 : (currSpend > 0 ? 100 : 0);
+
+        currValEl.textContent = fmt(currSpend, st);
+        prevValEl.textContent = fmt(prevSpend, st);
+
+        const sign = diff > 0 ? "+" : "";
+        badgeEl.textContent = `${sign}${pct.toFixed(1)}%`;
+        badgeEl.className = `px-2.5 py-0.5 rounded-full text-xs font-extrabold ${
+          diff > 0 ? "bg-rose-500/15 text-rose-500" : "bg-emerald-500/15 text-emerald-500"
+        }`;
+
+        diffEl.textContent = `${sign}${fmt(diff, st)} (${prevStart} → ${prevEnd})`;
+      };
+
+      updateMonthCard30Days();
+      setInterval(updateMonthCard30Days, 1200);
+    } catch (e) {
+      if (window.console && console.warn) console.warn("30-day prior month patch:", e);
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init30DayPriorMonthPatch);
+  } else {
+    init30DayPriorMonthPatch();
+  }
+})();
+</script>
 </body>
 </html>
