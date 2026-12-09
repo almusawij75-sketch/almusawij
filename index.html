@@ -4378,47 +4378,41 @@ if (!window.confirm(msg)) return;
         return 0;
       };
 
-      const getCurrentTopupsValue = () => {
-        const saved = readSavedOverride();
-        if (saved !== null) return saved;
-
+            const getCurrentTopupsValue = () => {
         const el = document.getElementById("walletTotalAdded");
         if (el && el.textContent && el.textContent.trim()) {
-          return parseNumericFromText(el.textContent);
+          const domVal = parseNumericFromText(el.textContent);
+          if (domVal > 0) return domVal;
         }
+        const saved = readSavedOverride();
+        if (saved !== null) return saved;
         return 0;
       };
 
-      const recomputeAndSyncBox = (overrideTopupsVal) => {
-        if (isSyncing) return;
-        isSyncing = true;
-        try {
-          const totalEl = document.getElementById("walletTotalAdded");
-          const balEl = document.getElementById("walletSummaryBalance");
-          if (!totalEl && !balEl) return;
-
-          const hasExplicitOverride = typeof overrideTopupsVal === "number" && Number.isFinite(overrideTopupsVal);
+                const hasExplicitOverride = typeof overrideTopupsVal === "number" && Number.isFinite(overrideTopupsVal);
           const topupsVal = hasExplicitOverride ? overrideTopupsVal : getCurrentTopupsValue();
-
-          const expensesVal = getExpensesDeductedValue();
-          const savingsVal = getSavingsTransferredValue();
-          const currentWalletVal = Number((topupsVal - expensesVal - savingsVal).toFixed(2));
-
           const formattedTopups = formatCurrencyAmount(topupsVal);
-          const formattedWallet = formatCurrencyAmount(currentWalletVal);
 
           if (totalEl && totalEl.textContent !== formattedTopups) {
             totalEl.textContent = formattedTopups;
           }
-          if (balEl && balEl.textContent !== formattedWallet) {
-            balEl.textContent = formattedWallet;
-          }
 
-          try {
-            if (typeof state !== "undefined" && state) {
-              state.walletBalance = currentWalletVal;
+          if (hasExplicitOverride) {
+            const expensesVal = getExpensesDeductedValue();
+            const savingsVal = getSavingsTransferredValue();
+            const currentWalletVal = Number((topupsVal - expensesVal - savingsVal).toFixed(2));
+            const formattedWallet = formatCurrencyAmount(currentWalletVal);
+
+            if (balEl && balEl.textContent !== formattedWallet) {
+              balEl.textContent = formattedWallet;
             }
-          } catch (_) {}
+
+            try {
+              if (typeof state !== "undefined" && state) {
+                state.walletBalance = currentWalletVal;
+              }
+            } catch (_) {}
+          }
 
           mountOrUpdateIconButton();
         } finally {
@@ -4432,23 +4426,32 @@ if (!window.confirm(msg)) return;
         const numericVal = Number(newVal);
         if (!Number.isFinite(numericVal) || numericVal < 0) return;
 
+        const oldTopups = getCurrentTopupsValue();
+        const diff = numericVal - oldTopups;
+
         writeSavedOverride(numericVal);
+
+        try {
+          if (typeof state !== "undefined" && state) {
+            state.walletTotalAdded = numericVal;
+            state.walletBalance = (Number(state.walletBalance) || 0) + diff;
+          }
+        } catch (_) {}
+
         recomputeAndSyncBox(numericVal);
 
         try {
           if (typeof persistState === "function") persistState();
         } catch (_) {}
-      try {
-        if (window.__sf2App && typeof window.__sf2App.persist === "function") {
-          window.__sf2App.persist();
-        }
-      } catch (_) {}
+        try {
+          if (window.__sf2App && typeof window.__sf2App.persist === "function") {
+            window.__sf2App.persist();
+          }
+        } catch (_) {}
 
         setTimeout(() => recomputeAndSyncBox(numericVal), 120);
         setTimeout(() => recomputeAndSyncBox(numericVal), 400);
       };
-
-      const ensureModal = () => {
         if (document.getElementById(MODAL_ID)) return document.getElementById(MODAL_ID);
         const modal = document.createElement("div");
         modal.id = MODAL_ID;
