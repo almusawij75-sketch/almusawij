@@ -5572,5 +5572,153 @@ if (!window.confirm(msg)) return;
   }
 })();
 </script>
+  <!-- Daily & Yesterday Expense Advisor Patch v1 -->
+<script>
+(function () {
+  function initDailyAdvisorPatch() {
+    try {
+      const inp = document.getElementById("sf2Input");
+      const form = document.getElementById("sf2Form");
+      const msgs = document.getElementById("sf2Messages");
+      if (!inp || !form || !msgs) return;
+
+      const normDigits = (s) =>
+        String(s || "")
+          .replace(/[٠-٩]/g, (d) => "0123456789"["٠١٢٣٤٥٦٧٨٩".indexOf(d)])
+          .replace(/[۰-۹]/g, (d) => "0123456789"["۰۱۲۳۴۵۶۷۸۹".indexOf(d)]);
+
+      const toIsoLocal = (d) =>
+        `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+      const getStateSafe = () => {
+        try {
+          if (window.__sf2App && typeof window.__sf2App.getState === "function") {
+            return window.__sf2App.getState();
+          }
+        } catch (_) {}
+        try {
+          const raw = localStorage.getItem("finance_dashboard_guest_v1");
+          if (raw) return JSON.parse(raw);
+        } catch (_) {}
+        return null;
+      };
+
+      const appendBubble = (role, text) => {
+        const el = document.createElement("div");
+        if (role === "user") {
+          el.style.cssText =
+            "align-self:flex-end;background:var(--accent,#c2410c);color:#ffffff;padding:8px 11px;border-radius:14px 14px 4px 14px;max-width:86%;white-space:pre-line;";
+        } else {
+          el.style.cssText =
+            "align-self:flex-start;background:var(--bg-subtle,#f3f4f6);color:var(--text-primary,#111827);border:1px solid var(--border-color,#e5e7eb);padding:8px 11px;border-radius:14px 14px 14px 4px;max-width:93%;white-space:pre-line;";
+        }
+        el.innerHTML = String(text || "").replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+        msgs.appendChild(el);
+        msgs.scrollTop = msgs.scrollHeight;
+      };
+
+      form.addEventListener(
+        "submit",
+        function (e) {
+          const rawQ = String(inp.value || "").trim();
+          if (!rawQ) return;
+          const q = normDigits(rawQ).toLowerCase();
+
+          const isYesterday = q.includes("امس") || q.includes("أمس") || q.includes("البارحة") || q.includes("yesterday");
+          const isToday = !isYesterday && (q.includes("اليوم") || q.includes("today"));
+          if (!isYesterday && !isToday) return;
+
+          const st = getStateSafe();
+          if (!st || !Array.isArray(st.expenses)) return;
+
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          inp.value = "";
+
+          const isAr = (st.language || document.documentElement.lang || "ar").startsWith("ar");
+          const curr = st.currency === "USD" ? "USD" : "SAR";
+          const rate = Number(st.exchangeRate) > 0 ? Number(st.exchangeRate) : 3.75;
+          const fmt = (sar) => {
+            const v = curr === "USD" ? (Number(sar) || 0) / rate : (Number(sar) || 0);
+            return `${v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${curr}`;
+          };
+
+          const now = new Date();
+          const targetDateObj = isYesterday
+            ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)
+            : now;
+          const targetIso = toIsoLocal(targetDateObj);
+
+          const catMap = {};
+          (Array.isArray(st.categories) ? st.categories : []).forEach((c) => {
+            if (c && c.id) catMap[String(c.id)] = String(c.name || c.id);
+          });
+
+          const items = st.expenses.filter((x) => x && String(x.date || "").startsWith(targetIso));
+          const total = items.reduce((s, x) => s + Math.abs(Number(x.amount) || 0), 0);
+
+          const monthPrefix = targetIso.slice(0, 7);
+          const monthExpenses = st.expenses.filter((x) => x && String(x.date || "").startsWith(monthPrefix));
+          const monthTotal = monthExpenses.reduce((s, x) => s + Math.abs(Number(x.amount) || 0), 0);
+          const dailyAvg = now.getDate() > 0 ? monthTotal / now.getDate() : 0;
+
+          appendBubble("user", rawQ);
+
+          const title = isYesterday
+            ? (isAr ? `أمس (${targetIso})` : `Yesterday (${targetIso})`)
+            : (isAr ? `اليوم (${targetIso})` : `Today (${targetIso})`);
+
+          if (!items.length) {
+            appendBubble(
+              "assistant",
+              isAr
+                ? `📅 **صرف ${title}:** لا توجد مصروفات مسجلة لهذا التاريخ (**${fmt(0)}**).`
+                : `📅 **${title} Spending:** No expenses recorded (**${fmt(0)}**).`
+            );
+            return;
+          }
+
+          const lines = items.map((it, idx) => {
+            const cat = catMap[String(it.categoryId)] || it.category || "Other";
+            const note = String(it.notes || "").trim();
+            return `${idx + 1}. **${cat}**${note ? ` — ${note}` : ""}: **${fmt(it.amount)}**`;
+          });
+
+          const evalMsg = dailyAvg > 0
+            ? (total > dailyAvg
+                ? (isAr ? `أعلى من متوسطك اليومي هذا الشهر (${fmt(dailyAvg)}).` : `Above your daily average (${fmt(dailyAvg)}).`)
+                : (isAr ? `ممتاز، أقل من أو ضمن متوسطك اليومي (${fmt(dailyAvg)}).` : `Good, within/below your daily average (${fmt(dailyAvg)}).`))
+            : "";
+
+          const reply = isAr
+            ? [
+                `📅 **تفاصيل صرف ${title}:**`,
+                ...lines,
+                `• **الإجمالي:** **${fmt(total)}**`,
+                evalMsg ? `💡 **التقييم:** ${evalMsg}` : ""
+              ].filter(Boolean).join("\n")
+            : [
+                `📅 **${title} Breakdown:**`,
+                ...lines,
+                `• **Total:** **${fmt(total)}**`,
+                evalMsg ? `💡 **Review:** ${evalMsg}` : ""
+              ].filter(Boolean).join("\n");
+
+          appendBubble("assistant", reply);
+        },
+        true
+      );
+    } catch (err) {
+      if (window.console && console.warn) console.warn("Daily advisor patch:", err);
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initDailyAdvisorPatch);
+  } else {
+    initDailyAdvisorPatch();
+  }
+})();
+</script>
 </body>
 </html>
