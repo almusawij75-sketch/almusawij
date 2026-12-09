@@ -3852,28 +3852,45 @@ if (!window.confirm(msg)) return;
             if (!targetLoan) return showFeedback(d.errSelectLoan, true, "lnFeedback");
             if (!(paySar > 0)) return showFeedback(d.errPayAmt, true, "lnFeedback");
 
-            if (typeof state !== "undefined" && state) {
-              const currentWallet = Number(state.walletBalance) || 0;
-              if (currentWallet < paySar) {
-                return showFeedback(d.errWalletLow, true, "lnFeedback");
-              }
-              state.walletBalance = currentWallet - paySar;
-              if (!Array.isArray(state.expenses)) state.expenses = [];
-              state.expenses.push({
-                id: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now() + Math.random()),
-                date: payDate,
-                amount: paySar,
-                categoryId: getLoanExpenseCategoryId(),
-                notes: noteText ? `${targetLoan.name} - ${noteText}` : `${targetLoan.name} (${d.paidWord})`
-              });
-            }
+                    let appState = (typeof state !== "undefined" && state) ? state : null;
+        if (!appState) {
+          try {
+            const rawGuest = localStorage.getItem("finance_dashboard_guest_v1");
+            if (rawGuest) appState = JSON.parse(rawGuest);
+          } catch (_) {}
+        }
 
-            targetLoan.paidAmount = (Number(targetLoan.paidAmount) || 0) + paySar;
+        if (appState) {
+          const currentWallet = Number(appState.walletBalance) || 0;
+          if (currentWallet < paySar) {
+            return showFeedback(d.errWalletLow, true, "lnFeedback");
+          }
+          appState.walletBalance = currentWallet - paySar;
+          if (!Array.isArray(appState.expenses)) appState.expenses = [];
+          appState.expenses.push({
+            id: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()),
+            date: payDate,
+            amount: paySar,
+            categoryId: getLoanExpenseCategoryId(),
+            notes: noteText ? `${targetLoan.name} - ${noteText}` : `${targetLoan.name}`
+          });
+          try {
+            localStorage.setItem("finance_dashboard_guest_v1", JSON.stringify(appState));
+          } catch (_) {}
+          if (typeof state !== "undefined" && state) {
+            state.walletBalance = appState.walletBalance;
+            state.expenses = appState.expenses;
+            if (typeof persistState === "function") persistState();
+            if (typeof renderAll === "function") renderAll();
+          }
+        }
 
-            if (amtEl) amtEl.value = "";
-            if (noteEl) noteEl.value = "";
+        targetLoan.paidAmount = (Number(targetLoan.paidAmount) || 0) + paySar;
 
-            saveLoansAndApp(loans);
+        if (amtEl) amtEl.value = "";
+        if (noteEl) noteEl.value = "";
+
+        saveLoansAndApp(loans);
             renderLoansUI();
             showFeedback(d.paidDone, false, "lnFeedback");
           });
