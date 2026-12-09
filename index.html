@@ -1643,41 +1643,52 @@
     };
 
     // Wallet Actions
-    document.getElementById("addWalletFundsBtn").onclick = () => {
-      const sarAmt = fromInputToSAR(document.getElementById("walletAmountInput").value);
-      if (sarAmt <= 0) return;
-      const note = document.getElementById("walletNoteInput").value.trim() || "Wallet Top-up";
-      state.walletBalance += sarAmt;
-      state.walletTotalAdded += sarAmt;
-      state.walletHistory.unshift({
-        id: crypto.randomUUID(),
-        date: toISODate(new Date()),
-        type: "Top-up",
-        note,
-        amount: sarAmt
-      });
-      document.getElementById("walletAmountInput").value = "";
-      document.getElementById("walletNoteInput").value = "";
-      persistState();
-    };
+document.getElementById("addWalletFundsBtn").onclick = () => {
+  const sarAmt = fromInputToSAR(document.getElementById("walletAmountInput").value);
+  if (sarAmt <= 0) return;
+  const note = document.getElementById("walletNoteInput").value.trim() || "Wallet Top-up";
+  state.walletBalance += sarAmt;
+  state.walletTotalAdded += sarAmt;
+  state.walletHistory.unshift({
+    id: crypto.randomUUID(),
+    date: toISODate(new Date()),
+    type: "Top-up",
+    note,
+    amount: sarAmt
+  });
+  document.getElementById("walletAmountInput").value = "";
+  document.getElementById("walletNoteInput").value = "";
+  try {
+    localStorage.setItem("sf2_manual_topups_override_v7", String(Number(state.walletTotalAdded) || 0));
+  } catch (_) {}
+  persistState();
+  try {
+    if (typeof recomputeAndSyncBox === "function") recomputeAndSyncBox(state.walletTotalAdded);
+  } catch (_) {}
+};
 
-    document.getElementById("setWalletExactBtn").onclick = () => {
-      const sarAmt = Math.max(0, fromInputToSAR(document.getElementById("walletAmountInput").value));
-      const diff = sarAmt - state.walletBalance;
-      state.walletBalance = sarAmt;
-      if (diff > 0) state.walletTotalAdded += diff;
-      state.walletHistory.unshift({
-        id: crypto.randomUUID(),
-        date: toISODate(new Date()),
-        type: "Balance Adjustment",
-        note: document.getElementById("walletNoteInput").value.trim() || "Set Exact Balance",
-        amount: diff
-      });
-      document.getElementById("walletAmountInput").value = "";
-      document.getElementById("walletNoteInput").value = "";
-      persistState();
-    };
-
+document.getElementById("setWalletExactBtn").onclick = () => {
+  const sarAmt = Math.max(0, fromInputToSAR(document.getElementById("walletAmountInput").value));
+  const diff = sarAmt - state.walletBalance;
+  state.walletBalance = sarAmt;
+  if (diff > 0) state.walletTotalAdded += diff;
+  state.walletHistory.unshift({
+    id: crypto.randomUUID(),
+    date: toISODate(new Date()),
+    type: "Balance Adjustment",
+    note: document.getElementById("walletNoteInput").value.trim() || "Set Exact Balance",
+    amount: diff
+  });
+  document.getElementById("walletAmountInput").value = "";
+  document.getElementById("walletNoteInput").value = "";
+  try {
+    localStorage.setItem("sf2_manual_topups_override_v7", String(Number(state.walletTotalAdded) || 0));
+  } catch (_) {}
+  persistState();
+  try {
+    if (typeof recomputeAndSyncBox === "function") recomputeAndSyncBox(state.walletTotalAdded);
+  } catch (_) {}
+};
     // Savings Actions (Deducts from / Returns to Wallet)
     document.getElementById("saveTargetBtn").onclick = () => {
       state.savingTarget = Math.max(0, fromInputToSAR(document.getElementById("savingTargetInput").value));
