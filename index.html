@@ -5851,99 +5851,112 @@ if (!window.confirm(msg)) return;
   }
 })();
 (function () {
+  const KEY_BASE = "sf2_base_topups_v8";
+  const KEY_LAST_TX_COUNT = "sf2_last_tx_count_v8";
+
+  function getBaseTopups() {
+    const v = Number(localStorage.getItem(KEY_BASE));
+    return Number.isFinite(v) && v >= 0 ? v : 74280;
+  }
+
+  function setBaseTopups(val) {
+    localStorage.setItem(KEY_BASE, String(val));
+    window.__lockedTopupsValue = val;
+  }
+
+  function applyTopupsValue(newVal) {
+    const cleaned = Number(String(newVal).replace(/,/g, "").trim());
+    if (!Number.isFinite(cleaned) || cleaned < 0) return false;
+
+    setBaseTopups(cleaned);
+    const targetSpan = document.getElementById("walletTotalAdded");
+
+    if (typeof state === "object" && state) {
+      state.walletTotalAdded = cleaned;
+      const exp = Number(state.walletTotalExpenses ?? 65049.35) || 0;
+      const sav = Number(state.walletTotalSavings ?? 7000) || 0;
+      state.walletBalance = Number((cleaned - exp - sav).toFixed(2));
+      if (Array.isArray(state.walletTransactions) || Array.isArray(state.transactions)) {
+        const arr = state.walletTransactions || state.transactions;
+        localStorage.setItem(KEY_LAST_TX_COUNT, String(arr.length));
+      }
+      if (typeof persistState === "function") persistState();
+      if (typeof renderAll === "function") renderAll();
+    }
+
+    if (targetSpan) {
+      targetSpan.textContent = cleaned.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " SAR";
+    }
+    return true;
+  }
+
   function styleAndPlacePencil() {
     const targetSpan = document.getElementById("walletTotalAdded");
     if (!targetSpan || !targetSpan.parentElement) return;
 
-    const oldBtn = document.getElementById("directTopupsPencilBtn");
-    if (oldBtn) oldBtn.remove();
+    const old1 = document.getElementById("directTopupsPencilBtn");
+    if (old1) old1.remove();
 
-    if (document.getElementById("cleanTopupsPencilBtn")) return;
-
-    const btn = document.createElement("button");
-    btn.id = "cleanTopupsPencilBtn";
-    btn.type = "button";
-    btn.title = "تعديل إجمالي الإيداعات";
-    btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
-    btn.style.cssText = [
-      "display:inline-flex",
-      "align-items:center",
-      "justify-content:center",
-      "width:20px",
-      "height:20px",
-      "padding:0",
-      "margin-inline-start:6px",
-      "border:none",
-      "background:transparent",
-      "color:#78716c",
-      "border-radius:5px",
-      "cursor:pointer",
-      "vertical-align:middle",
-      "opacity:0.8"
-    ].join(";");
-
-    btn.addEventListener("mouseenter", () => { btn.style.opacity = "1"; btn.style.color = "#b45309"; });
-    btn.addEventListener("mouseleave", () => { btn.style.opacity = "0.8"; btn.style.color = "#78716c"; });
-
-    btn.addEventListener("click", function (ev) {
-      ev.preventDefault();
-      ev.stopPropagation();
-
-      const currentSaved = localStorage.getItem("sf2_manual_topups_override_v7");
-      const currentVal = currentSaved !== null ? currentSaved : String(Number(state?.walletTotalAdded) || 74280);
-      const input = prompt("أدخل إجمالي الإيداعات الصحيح بالريال:", currentVal);
-      if (input === null) return;
-
-      const cleaned = Number(String(input).replace(/,/g, "").trim());
-      if (!Number.isFinite(cleaned) || cleaned < 0) {
-        alert("الرجاء إدخال رقم صحيح.");
-        return;
-      }
-
-      localStorage.setItem("sf2_manual_topups_override_v7", String(cleaned));
-      window.__lockedTopupsValue = cleaned;
-
-      if (typeof state === "object" && state) {
-        state.walletTotalAdded = cleaned;
-        const exp = Number(state.walletTotalExpenses ?? 65049.35) || 0;
-        const sav = Number(state.walletTotalSavings ?? 7000) || 0;
-        state.walletBalance = Number((cleaned - exp - sav).toFixed(2));
-        if (typeof persistState === "function") persistState();
-        if (typeof renderAll === "function") renderAll();
-      }
-
-      targetSpan.textContent = cleaned.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " SAR";
-      styleAndPlacePencil();
-    });
-
+    const btnId = "cleanTopupsPencilBtn";
     const row = targetSpan.parentElement;
     const labelSpan = row.querySelector('[data-i18n="totalTopupsLabel"]') || row.firstElementChild;
-    if (labelSpan && labelSpan.insertAdjacentElement) {
+
+    let btn = document.getElementById(btnId);
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.id = btnId;
+      btn.type = "button";
+      btn.title = "تعديل إجمالي الإيداعات";
+      btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
+      btn.style.cssText = "display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;padding:0;margin-inline-start:6px;border:none;background:transparent;color:#78716c;border-radius:5px;cursor:pointer;vertical-align:middle;opacity:0.85;";
+
+      btn.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const input = prompt("أدخل إجمالي الإيداعات الصحيح بالريال:", String(getBaseTopups()));
+        if (input === null) return;
+        if (!applyTopupsValue(input)) {
+          alert("الرجاء إدخال رقم صحيح.");
+          return;
+        }
+        syncAndProtect();
+      });
+    }
+
+    if (labelSpan && labelSpan.insertAdjacentElement && btn.previousElementSibling !== labelSpan) {
       labelSpan.insertAdjacentElement("afterend", btn);
-    } else {
-      targetSpan.insertAdjacentElement("beforebegin", btn);
     }
   }
 
-  function enforceLockedTopups() {
-    const locked = window.__lockedTopupsValue ?? Number(localStorage.getItem("sf2_manual_topups_override_v7"));
+  function syncAndProtect() {
+    const base = getBaseTopups();
     const targetSpan = document.getElementById("walletTotalAdded");
-    if (Number.isFinite(locked) && locked > 0 && typeof state === "object" && state) {
-      if (Number(state.walletTotalAdded) !== locked) {
-        state.walletTotalAdded = locked;
-      }
-      if (targetSpan) {
-        const formatted = locked.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " SAR";
-        if (targetSpan.textContent.trim() !== formatted) {
-          targetSpan.textContent = formatted;
+
+    if (typeof state === "object" && state) {
+      const currentTopups = Number(state.walletTotalAdded);
+      if (!Number.isFinite(currentTopups) || Math.abs(currentTopups - base) > 0.009) {
+        state.walletTotalAdded = base;
+        const exp = Number(state.walletTotalExpenses ?? 65049.35) || 0;
+        const sav = Number(state.walletTotalSavings ?? 7000) || 0;
+        const expectedBal = Number((base - exp - sav).toFixed(2));
+        if (Math.abs((Number(state.walletBalance) || 0) - expectedBal) > 0.009) {
+          state.walletBalance = expectedBal;
         }
       }
     }
+
+    if (targetSpan) {
+      const formatted = base.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " SAR";
+      if (targetSpan.textContent.trim() !== formatted) {
+        targetSpan.textContent = formatted;
+      }
+    }
+
     styleAndPlacePencil();
   }
 
-  enforceLockedTopups();
-  setInterval(enforceLockedTopups, 1500);
+  syncAndProtect();
+  setInterval(syncAndProtect, 600);
 })();
 </script>
 </body>
