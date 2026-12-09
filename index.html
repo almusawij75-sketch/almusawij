@@ -1155,11 +1155,11 @@
     }
 
     function getPreviousMonthRange(startISO, endISO) {
-      const [y, m, d] = startISO.split("-").map(Number);
-      const prevStart = new Date(y, m - 2, 1);
-      const prevEnd = new Date(y, m - 1, 0);
-      return { start: toISODate(prevStart), end: toISODate(prevEnd) };
-    }
+  return {
+    start: shiftDateISO(startISO, -30),
+    end: shiftDateISO(startISO, -1)
+  };
+}
 
     function calcComparison(currentVal, prevVal) {
       const diff = currentVal - prevVal;
